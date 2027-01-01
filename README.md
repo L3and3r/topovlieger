@@ -13,7 +13,7 @@ Leer topografie met een vliegtuig: vlieg naar de gevraagde stad, provincie, rivi
 
 ## Techniek
 
-Gewone HTML en JavaScript, zonder bouwstap of server. Scores staan in de browser van de speler. Apparaten met dezelfde code verbinden rechtstreeks met elkaar via WebRTC. PeerJS helpt ze elkaar te vinden.
+Gewone HTML en JavaScript, zonder bouwstap of server. Scores staan in de browser van de speler. Apparaten met dezelfde code verbinden rechtstreeks met elkaar via WebRTC. Ze vinden elkaar via openbare Nostr-servers (met Trystero); die zien alleen versleutelde berichten en IP-adressen, geen spelgegevens.
 
 Lokaal draaien: `python3 -m http.server` in deze map en dan `http://localhost:8000` openen.
 

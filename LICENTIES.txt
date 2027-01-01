@@ -3,5 +3,5 @@ Topovlieger gebruikt:
 - Provinciegrenzen: CBS/Kadaster via Cartomap (https://github.com/cartomap/nl).
 - Plaatsen: GeoNames, CC BY 4.0, https://www.geonames.org
 - Rivieren, gebergten, woestijnen en zeeen: Natural Earth (publiek domein).
-- PeerJS 1.5.5: MIT-licentie, https://github.com/peers/peerjs
+- Trystero 0.27.1 (MIT, https://github.com/dmotz/trystero) met @noble/secp256k1 (MIT), samengevoegd in trystero.min.js
 - Lettertype Overpass: SIL Open Font License 1.1, https://github.com/RedHatOfficial/Overpass

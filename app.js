@@ -1,4 +1,4 @@
-// Topovlieger als losse webapp: bewaart alles op het apparaat zelf en koppelt apparaten rechtstreeks met PeerJS (WebRTC).
+// Topovlieger als losse webapp: bewaart alles op het apparaat zelf en koppelt apparaten rechtstreeks (WebRTC).
 // Het spel vraagt om een opslag ('db') en een kamer ('room'); dit bestand levert die twee.
 (()=>{
 const LS={lees:(k,d)=>{try{return JSON.parse(localStorage.getItem('topoapp.'+k))??d}catch{return d}},zet:(k,v)=>{try{localStorage.setItem('topoapp.'+k,JSON.stringify(v))}catch{}}};
@@ -15,43 +15,34 @@ const db={collection:()=>({onSnapshot:f=>{luister.push(f);setTimeout(meld,0)}}),
  set:async d=>{delete weg[id];docs[id]=d;LS.zet('spelers',docs);LS.zet('weg',weg);stuur({t:'docs',d:{[id]:d}});setTimeout(meld,0)},
  delete:async()=>wis(id,true)}}};
 
-// ---------- kamer: de eerste met de code is gastheer, de rest verbindt met hem en hij geeft alles door
+// ---------- kamer: apparaten met dezelfde code vinden elkaar via een paar openbare Nostr-servers tegelijk (Trystero).
+// Die zien alleen versleutelde kennismakingen; spel en scores gaan daarna rechtstreeks van apparaat naar apparaat.
 const ik=Math.random().toString(36).slice(2,12);
-let peer=null,lijnen=new Map(),gastheer=false,code=LS.lees('code',''),opnieuw=0,status='los',pings=null;
+let kamer=null,post=null,lijnen=new Map(),code=LS.lees('code',''),status='los',pings=null,beurt=0;
 const mensen={[ik]:{peer:ik,sameTab:true,isMe:true,kind:'viewer',presence:{}}};
 let kijkers=[],gepland=false;const wijzig=()=>{if(gepland)return;gepland=true;setTimeout(()=>{gepland=false;kijkers.forEach(f=>f({}));toonStatus()},16)};
-const zend=(c,m)=>{try{if(c.open&&(m.t!=='p'||(c.dataChannel?.bufferedAmount||0)<60000))c.send(m)}catch{}};
-const stuur=(m,behalve)=>{for(const c of lijnen.keys())if(c!==behalve)zend(c,m)};
-let pTimer=0;const mijn=()=>{if(pTimer)return;pTimer=setTimeout(()=>{pTimer=0;stuur({t:'p',w:ik,p:mensen[ik].presence})},45)};
+const zend=(id,m)=>{try{post?.send(m,id?{target:id}:undefined)?.catch?.(()=>{})}catch{}};
+const stuur=m=>{if(lijnen.size)zend(null,m)};
+let pTimer=0;const mijn=()=>{if(pTimer)return;pTimer=setTimeout(()=>{pTimer=0;stuur({t:'p',w:ik,p:mensen[ik].presence})},50)};
 const room={peers:()=>Object.values(mensen),onPeers:f=>{kijkers.push(f);wijzig()},presence:async q=>{const n={...mensen[ik].presence,...q};for(const k in n)if(n[k]===null)delete n[k];mensen[ik]={...mensen[ik],presence:JSON.parse(JSON.stringify(n))};mijn();wijzig()}};
-function ontvang(c,m){
- if(!ok(m))return;const l=lijnen.get(c);if(l)l.laatst=Date.now();
- if(m.t==='p'&&typeof m.w==='string'&&m.w!==ik&&ok(m.p)){if(JSON.stringify(m.p).length>6000||Object.keys(mensen).length>12&&!mensen[m.w])return;if(l){if(!l.wie.size)mijn();l.wie.add(m.w)}mensen[m.w]={peer:m.w,sameTab:false,isMe:false,kind:'viewer',presence:m.p};if(gastheer)stuur(m,c);wijzig()}
- else if(m.t==='docs'){if(neem(m.d)&&gastheer)stuur(m,c)}
- else if(m.t==='alles'){neem(m.d);for(const id of Object.keys(ok(m.weg)?m.weg:{}).slice(0,200))if(docs[id]&&!weg[id])wis(id,false);if(!m.antwoord)zend(c,{t:'alles',d:docs,weg,antwoord:1});if(gastheer)stuur({t:'docs',d:docs},c)}
- else if(m.t==='wis'){wis(m.id,false);if(gastheer)stuur(m,c)}
- else if(m.t==='weg'&&mensen[m.w]&&m.w!==ik){delete mensen[m.w];wijzig()}}
-function sluit(c){const l=lijnen.get(c);if(!l)return;lijnen.delete(c);for(const w of l.wie){delete mensen[w];if(gastheer)stuur({t:'weg',w})}try{c.close()}catch{}wijzig();if(!gastheer)later()}
-function haak(c){c.on('open',()=>{lijnen.set(c,{wie:new Set(),laatst:Date.now()});status='klaar';zend(c,{t:'alles',d:docs,weg});zend(c,{t:'p',w:ik,p:mensen[ik].presence});if(gastheer)for(const q of Object.values(mensen))if(q.peer!==ik)zend(c,{t:'p',w:q.peer,p:q.presence});wijzig()});
- c.on('data',m=>ontvang(c,m));c.on('close',()=>sluit(c));c.on('error',()=>sluit(c))}
-const later=()=>{clearTimeout(opnieuw);if(code)opnieuw=setTimeout(begin,2500+Math.random()*2500)};
-function stop(){clearTimeout(opnieuw);clearInterval(pings);for(const c of [...lijnen.keys()]){lijnen.delete(c);try{c.close()}catch{}}for(const k in mensen)if(k!==ik)delete mensen[k];const p=peer;peer=null;try{p?.destroy()}catch{}}
-function begin(){
- stop();if(!code||typeof Peer==='undefined'){status=code?'fout':'los';wijzig();return}
- status='zoekt';wijzig();const id='topovlieger-'+code.toLowerCase(),opt=window.TOPO_PEER||{};
- const p=peer=new Peer(id,opt);gastheer=true;
- p.on('open',()=>{if(peer!==p)return;status='klaar';wijzig()});p.on('connection',haak);
- p.on('disconnected',()=>{if(peer===p&&!p.destroyed)setTimeout(()=>{try{p.reconnect()}catch{}},3000)});
- p.on('error',e=>{if(peer!==p)return;
-  if(e.type==='unavailable-id'){ // er is al een gastheer: sluit bij hem aan
-   try{p.destroy()}catch{}gastheer=false;const g=peer=new Peer('topovlieger-gast-'+Math.random().toString(36).slice(2,12)+Date.now().toString(36),opt); // zelf een nummer kiezen: de openbare dienst deelt ze niet altijd uit
-  
-   g.on('open',()=>{if(peer!==g)return;const c=g.connect(id,{reliable:true});haak(c);setTimeout(()=>{if(peer===g&&!lijnen.size)later()},12000)});
-   g.on('error',()=>{if(peer===g){status='zoekt';wijzig();if(!lijnen.size)later()}})}
-  else if(!lijnen.size){status=e.type==='browser-incompatible'?'fout':'zoekt';wijzig();later()}});
- pings=setInterval(()=>{stuur({t:'leef'});for(const [c,l] of lijnen)if(Date.now()-l.laatst>12000)sluit(c)},3000)}
-addEventListener('online',()=>code&&!lijnen.size&&begin());
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&code&&!lijnen.size&&!gastheer)begin();waak()});
+function ontvang(id,m){
+ if(!ok(m))return;const l=lijnen.get(id);if(!l)return;
+ if(m.t==='p'&&/^[a-z0-9]{4,14}$/.test(m.w)&&m.w!==ik&&ok(m.p)){if(JSON.stringify(m.p).length>6000||l.w&&l.w!==m.w)return;l.w=m.w;mensen[m.w]={peer:m.w,sameTab:false,isMe:false,kind:'viewer',presence:m.p};wijzig()}
+ else if(m.t==='docs')neem(m.d);
+ else if(m.t==='alles'){for(const d of Object.keys(ok(m.weg)?m.weg:{}).slice(0,200))if(docs[d]&&!weg[d])wis(d,false);neem(m.d)}
+ else if(m.t==='wis')wis(m.id,false)}
+function erbij(id){lijnen.set(id,{w:''});zend(id,{t:'alles',d:docs,weg});zend(id,{t:'p',w:ik,p:mensen[ik].presence});wijzig()}
+function eraf(id){const l=lijnen.get(id);if(!l)return;lijnen.delete(id);if(l.w)delete mensen[l.w];wijzig()}
+function stop(){beurt++;for(const id of [...lijnen.keys()])eraf(id);const k=kamer;kamer=post=null;try{return Promise.resolve(k?.leave()).catch(()=>{})}catch{return Promise.resolve()}}
+async function begin(){
+ await stop();const b=++beurt;if(!code||typeof Trystero==='undefined'||typeof RTCPeerConnection==='undefined'){status=code?'fout':'los';wijzig();return}
+ status='zoekt';wijzig();
+ try{const k=kamer=Trystero.joinRoom({appId:'l3and3r.github.io/topovlieger',password:'topo-'+code,identity:'none',relayConfig:window.TOPO_RELAYS?{urls:window.TOPO_RELAYS}:{redundancy:7}},'kamer-'+code);
+  const hoort=f=>(...x)=>{if(beurt===b)f(...x)};post=k.makeAction('topo');post.onMessage(hoort((m,c)=>ontvang(c.peerId,m)));k.onPeerJoin(hoort(c=>erbij(c.peerId)));k.onPeerLeave(hoort(c=>eraf(c.peerId)));
+  k.ready.then(hoort(()=>{status='klaar';wijzig()}),hoort(()=>{status='zoekt';wijzig()}))}
+ catch(e){console.warn(e);status='fout';wijzig()}}
+addEventListener('pagehide',()=>{stop()});addEventListener('pageshow',e=>{if(e.persisted&&code)begin()});
+let verborgen=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)verborgen=Date.now();else{if(code&&!lijnen.size&&Date.now()-verborgen>20000)begin();waak()}});
 
 // ---------- scherm aanhouden tijdens het spelen
 let slot=null;async function waak(){try{if(!document.hidden&&!slot){slot=await navigator.wakeLock?.request('screen');slot?.addEventListener('release',()=>slot=null)}}catch{}}
