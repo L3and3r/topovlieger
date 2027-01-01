@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>Topovlieger</title>
+<meta name="description" content="Topografiespel: bestuur een vliegtuig en land op de gevraagde stad, provincie, land, rivier of zee. Nederland, Europa en de hele wereld.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icoon-192.png"><link rel="apple-touch-icon" href="icoon-180.png">
+<meta name="theme-color" content="#2f86b8"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Topovlieger">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Overpass;font-weight:500;font-display:swap;src:url(overpass-500.woff2) format("woff2")}@font-face{font-family:Overpass;font-weight:700;font-display:swap;src:url(overpass-700.woff2) format("woff2")}@font-face{font-family:Overpass;font-weight:900;font-display:swap;src:url(overpass-900.woff2) format("woff2")}
+:root{color-scheme:light;--zee:#2f86b8;--bord:#0b4596;--ink:#10243b;--geel:#ffd23c;--rood:#d9291c;--wit:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--zee);color:var(--ink);font:500 16px/1.45 Overpass,"Trebuchet MS",sans-serif;overflow:hidden;color-scheme:light}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:8px 16px;font-weight:700}
+:focus-visible{outline:3px solid var(--rood);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#veld{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;user-select:none;-webkit-user-select:none}
+#grond{position:fixed;inset:0;width:100%;height:100%;display:block}
+#rechts{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex:none}#camknop{background:#fff}
+#hud{position:fixed;inset:0;pointer-events:none;padding:12px}
+#hud button{pointer-events:auto}
+#boven{display:flex;gap:10px;justify-content:space-between;align-items:flex-start}
+#bord{background:var(--bord);color:#fff;border-radius:10px;padding:9px 18px 8px;box-shadow:inset 0 0 0 3px var(--bord),inset 0 0 0 5px #fff,0 4px 0 #0004}
+#bord small{display:block;font-size:14px;line-height:1.2}
+#doel{font-size:clamp(23px,5.4vw,38px);font-weight:900;line-height:1.1}
+#stand{display:flex;gap:8px;align-items:center;flex:none;background:#fff;border-radius:10px;padding:0 0 0 14px;font-weight:700;font-variant-numeric:tabular-nums}
+#stand button{background:none}
+#melding{margin:10px 0 0;width:fit-content;max-width:min(440px,100%);background:#fff;border-radius:10px;padding:9px 14px;font-weight:700}
+#melding.goed{background:var(--geel)}
+#onder{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+#mini{width:104px;height:106px;background:#ffffffd9;border-radius:10px}
+#knop{display:flex;gap:10px;align-items:flex-end}
+#hint,#wissel{background:#fff}
+#land{background:var(--rood);color:#fff;font-size:20px;min-height:64px;padding:8px 26px;box-shadow:0 5px 0 #8e150c}
+#land:active{transform:translateY(4px);box-shadow:0 1px 0 #8e150c}
+</style>
+<canvas id="grond" aria-hidden="true" hidden></canvas>
+<style>
+html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}button,label{touch-action:manipulation}
+#hud,#hud *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#stick{display:none;position:fixed;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;background:#10243b40;border:3px solid #ffffffb0;pointer-events:none}
+#stick i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:#fff;box-shadow:0 3px 8px #0006}
+.alleentel{display:none}.tel .alleentel{display:inline}.tel .geentel{display:none}
+.tel #stick{display:block}
+.tel #hud{padding:10px}
+.tel #onder{justify-content:flex-end;right:14px;bottom:14px}
+.tel #mini{position:fixed;right:10px;top:110px;width:78px;height:79px}
+.tel #knop{flex-direction:column;align-items:flex-end;gap:12px}
+.tel #land{width:96px;height:96px;border-radius:50%;padding:0;font-size:19px;touch-action:none}
+.tel #hint{width:58px;height:58px;border-radius:50%;padding:0;margin-right:19px;touch-action:none}
+.tel #melding,.tel #duostand{max-width:calc(100% - 92px)}.tel #melding{font-size:15px;line-height:1.35}
+.tel #toast{left:50%;bottom:158px;max-width:calc(100% - 24px)}
+.tel .vel{padding:10px}.tel .kaart{width:100%;max-width:640px;margin:0 auto;padding:18px 16px}
+@media(max-height:480px){.tel #doel{font-size:24px}.tel #bord{padding:6px 14px 5px}.tel #bord small{font-size:13px}
+ .tel #melding{position:fixed;left:150px;right:134px;bottom:12px;max-width:440px;margin:0 auto}
+ .tel #duostand{position:fixed;top:10px;left:50%;transform:translateX(-50%);margin:0;max-width:none}
+ .tel #knop{gap:8px}.tel #land{width:88px;height:88px}.tel #hint{width:52px;height:52px;margin-right:18px}.tel #toast{bottom:12px}}
+</style>
+<canvas id="veld" aria-label="Kaart van Nederland met vliegtuig"></canvas>
+<div id="hud" hidden>
+ <div id="boven"><div id="bord"><small id="soort">Vlieg naar</small><div id="doel"></div></div>
+ <div id="rechts"><div id="stand"><span id="tel"></span><span id="klok"></span><button id="stop">Stop</button></div><button id="camknop" title="Wissel van camera (toets C)"></button></div></div>
+ <div id="duostand" hidden></div>
+ <p id="melding" role="status" hidden></p>
+ <div id="stick" aria-hidden="true"><i></i></div>
+ <div id="onder"><canvas id="mini" aria-hidden="true"></canvas><div id="knop"><button id="wissel" hidden></button><button id="hint">Hint</button><button id="land">Landen</button></div></div>
+</div>
+<style>
+.vel{position:fixed;inset:0;overflow:auto;display:grid;align-items:center;justify-items:start;padding:16px max(16px,5vw)}
+.kaart{background:#fff;border-radius:16px;padding:22px clamp(18px,4vw,30px);width:min(440px,100%);box-shadow:0 8px 0 #0003}
+h1{font-weight:900;font-size:clamp(32px,7vw,44px);line-height:1.05;margin:0 0 6px}
+.kaart p{margin:0 0 14px}
+fieldset{border:0;padding:0;margin:0 0 14px}legend,label.kop{font-weight:700;padding:0;margin-bottom:6px;display:block}
+.keus{display:flex;flex-wrap:wrap;gap:8px}
+.keus label{position:relative}.keus input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.keus span{display:flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:10px;background:#e3eef5;font-weight:700}
+.keus input:checked+span{background:var(--bord);color:#fff}
+.keus input:focus-visible+span{outline:3px solid var(--rood);outline-offset:2px}
+select,#zoek{width:100%;min-height:44px;border:2px solid #9db8ca;border-radius:10px;background:#fff;padding:6px 10px;font-size:16px}
+#prv{margin-bottom:14px}
+#eigen,#sterblok{margin-bottom:14px}#lijst{max-height:190px;overflow:auto;margin-top:8px}
+.start{width:100%;background:var(--rood);color:#fff;font-size:20px;min-height:56px;box-shadow:0 5px 0 #8e150c}
+.start:disabled{background:#8b98a3;box-shadow:none;cursor:default}
+.kaart .klein{font-size:14px;margin:16px 0 0;line-height:1.4}
+.kaart a{color:var(--bord)}
+#cijfer{font-size:60px;font-weight:900;line-height:1;color:var(--bord);margin:6px 0}
+#fouten{margin:0 0 14px;padding-left:20px}
+.twee{background:#e3eef5;width:100%;margin-top:14px}
+</style>
+<style>
+#vorm #start{position:sticky;bottom:10px;z-index:1}
+#paneel{width:min(470px,100%)}#paneel h1{font-size:32px;margin:0 0 12px}
+#pas{display:flex;align-items:center;gap:12px;width:100%;background:#e3eef5;text-align:left;padding:8px 14px;line-height:1.25}
+#pas svg,.rij svg{flex:none}#pas>span{flex:1}#pas small{font-size:14px;font-weight:500;display:block}
+.balk{display:block;height:8px;border-radius:4px;background:#b9d0de;margin-top:5px;overflow:hidden}.balk i{display:block;height:100%;background:var(--geel);border-radius:4px}
+.balk.vol i{background:#4f9a3a}
+nav{display:flex;justify-content:space-between;margin:10px 0 16px;border-bottom:2px solid #c9dae5}
+nav button{background:none;padding:8px 2px;border-radius:0;font-size:15px;margin-bottom:-2px;border-bottom:4px solid transparent}
+nav button[aria-selected=true]{border-color:var(--rood);color:var(--rood)}
+#paneel h2{font-size:21px;font-weight:900;margin:0 0 8px;line-height:1.2}
+.rij{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #d5e2ea}.rij>span{flex:1}.rij b{display:block;line-height:1.25}.rij small{font-size:14px}
+.rij .nr{flex:none;width:26px;font-weight:900;font-size:20px;text-align:center}.rij.ik{background:#fff3c4;margin-inline:-10px;padding-inline:10px;border-radius:10px}
+.rij .pt{flex:none;font-weight:900;font-variant-numeric:tabular-nums}
+.rij button{background:var(--bord);color:#fff;flex:none}
+#badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:14px 8px}
+.bdg{text-align:center;font-size:14px;line-height:1.2}.bdg svg{width:62px;height:62px;display:block;margin:0 auto 4px}.bdg b{display:block}.bdg.dicht{color:#5c6f7e}
+.skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-bottom:16px}.skins button{background:#e3eef5;padding:8px 4px;font-size:14px;line-height:1.2}.skins svg{display:block;margin:0 auto 4px}
+.skins button[aria-pressed=true]{background:var(--bord);color:#fff}.skins button:disabled{color:#5c6f7e;cursor:default}.skins button:disabled svg{filter:brightness(0);opacity:.35}
+.nieuw{display:flex;gap:8px;margin:0 0 6px}.nieuw input{flex:1;min-height:44px;border:2px solid #9db8ca;border-radius:10px;padding:6px 10px;font-size:16px;background:#fff}.nieuw button{background:var(--bord);color:#fff}
+.zacht{background:#e3eef5}
+#uitnodiging{position:fixed;z-index:3;top:12px;left:50%;transform:translateX(-50%);width:min(470px,calc(100% - 24px));background:var(--geel);border-radius:14px;padding:14px 16px;box-shadow:0 6px 0 #0004;font-weight:700}
+#uitnodiging div{display:flex;gap:8px;margin-top:10px}#ja{background:var(--rood);color:#fff;flex:1}#nee{background:#fff}
+#toast{position:fixed;z-index:4;left:50%;bottom:104px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:10px 20px 10px 12px;box-shadow:0 6px 0 #0004;width:max-content;max-width:calc(100% - 24px);line-height:1.2;pointer-events:none;animation:op .35s}
+#toast svg{width:54px;height:54px;flex:none}#toast b{display:block;font-size:19px;font-weight:900}
+@media(min-width:900px){#toast{left:75%;max-width:46%}}
+@keyframes op{from{opacity:0;transform:translate(-50%,40px)}}
+#duostand{display:flex;gap:8px;margin-top:10px;width:fit-content}#duostand span{background:#fff;border-radius:10px;padding:5px 12px;font-weight:700}
+#winst{font-weight:700;background:#fff3c4;border-radius:10px;padding:10px 14px}
+</style>
+<div id="toast" role="status" hidden></div>
+<div id="uitnodiging" role="alertdialog" aria-label="Uitnodiging" hidden><span id="uittekst"></span><div><button id="ja">Meedoen</button><button id="nee">Nu niet</button></div></div>
+<main id="menu" class="vel"><div class="kaart" id="paneel">
+ <h1>Topovlieger</h1>
+ <button id="pas" type="button"></button>
+ <nav role="tablist" id="tabs"><button role="tab" data-t="vlieg">Vliegen</button><button role="tab" data-t="samen">Samen</button><button role="tab" data-t="dag">Vandaag</button><button role="tab" data-t="badge">Badges</button><button role="tab" data-t="rang">Ranglijst</button></nav>
+ <section id="t-wie" hidden><h2>Wie vliegt er?</h2><div class="keus" id="wielijst" style="margin-bottom:12px"></div>
+  <form class="nieuw" id="nieuwvorm"><input id="nieuwnaam" maxlength="14" placeholder="Nieuwe speler" aria-label="Naam van de nieuwe speler" autocomplete="off"><button>Toevoegen</button></form>
+  <p style="font-size:14px">Een voornaam of bijnaam is genoeg. Namen en punten blijven op dit apparaat. Alleen apparaten met jullie code krijgen ze ook.</p>
+  <div id="skinblok"><h2>Kies je vliegtuig</h2><div class="skins" id="skins"></div><p id="weetje" style="background:#fff3c4;border-radius:10px;padding:10px 14px"></p></div>
+  <div class="keus"><label><input type="checkbox" id="geluid"><span>Geluid aan</span></label><button type="button" class="zacht" id="wis">Speler verwijderen</button></div>
+  <button type="button" class="start" id="wieklaar" style="margin-top:16px">Klaar</button><div id="overzet"></div></section>
+ <section id="t-samen" hidden><h2>Samen vliegen</h2><div id="koppel" style="margin-bottom:16px"></div><p id="samentekst"></p>
+  <fieldset><legend>Hoe spelen jullie?</legend><div class="keus" id="duowijze"></div></fieldset><p id="duouitleg"></p>
+  <div id="online"></div><p id="wacht" hidden></p><button type="button" class="zacht" id="annuleer" hidden>Uitnodiging intrekken</button></section>
+ <section id="t-dag" hidden><h2>Uitdagingen van vandaag</h2><p>Elke uitdaging levert 50 punten op. Morgen staan er drie nieuwe klaar.</p><div id="uitd"></div></section>
+ <section id="t-badge" hidden><h2 id="badgekop"></h2><div id="badges"></div></section>
+ <section id="t-rang" hidden><h2>Ranglijst</h2><div class="keus" id="periode"></div><div id="ranglijst" style="margin-top:8px"></div><p class="klein" id="opslag"></p></section>
+<form id="vorm">
+ <p>Vlieg naar de gevraagde plek en land erop. <span class="geentel">Houd de muis ingedrukt op de kaart om te sturen, of gebruik de pijltjes en land met de spatiebalk. Met de cameraknop (of de C) kijk je van boven, van achteren of uit de cockpit.</span><span class="alleentel">Stuur met je linkerduim en land met je rechterduim. Liggend zie je het meest.</span></p>
+ <fieldset><legend>Waar wil je vliegen? Je mag er meer kiezen.</legend><div class="keus" id="kaarten"></div></fieldset>
+ <fieldset><legend>Toetsbladen van school</legend><div class="keus" id="bladen"></div></fieldset>
+ <fieldset id="f-nl"><legend id="k-nl">Nederland</legend><div class="keus" id="sets"></div></fieldset>
+ <div id="prvblok"><label class="kop" for="prv">Waar?</label><select id="prv"></select></div>
+ <div id="eigen" hidden><label class="kop" for="zoek">Kies de plaatsen van je toets</label><input id="zoek" type="search" placeholder="Zoek een plaats" autocomplete="off"><div class="keus" id="lijst"></div></div>
+ <div id="fsets"></div>
+ <div id="sterblok" class="keus" hidden><label><input type="checkbox" id="ster"><span>Ook de namen met een sterretje</span></label></div>
+ <fieldset><legend>Hoe?</legend><div class="keus" id="wijzen"></div></fieldset>
+ <button class="start" id="start">Opstijgen</button>
+ <button type="button" class="twee" id="zetop" hidden>Zet op je beginscherm</button><p class="klein" id="ioszet" hidden>Tip: tik in Safari op Deel en dan op "Zet op beginscherm". Dan opent het spel als een echte app.</p>
+ <p class="klein" id="record"></p>
+ <p class="klein">Kustlijn en water: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-bijdragers</a> (ODbL), via geo-maps. Landsgrenzen: OpenStreetMap. Provinciegrenzen: CBS/Kadaster via Cartomap. Rivieren en gebergten: Natural Earth. Plaatsen: <a href="https://www.geonames.org">GeoNames</a> (CC BY).</p>
+</form></div></main>
+<section id="eind" class="vel" hidden><div class="kaart">
+ <h1 id="kop">Geland!</h1><div id="cijfer"></div><p id="uitleg"></p><p id="winst" hidden></p>
+ <button class="start" id="revanche" hidden style="margin-bottom:16px">Nog een keer samen</button>
+ <div id="foutblok"><b>Nog even oefenen</b><ul id="fouten"></ul><button class="start" id="opnieuw">Oefen deze plekken</button></div>
+ <button class="twee" id="terug">Terug naar het menu</button>
+</div></section>
+<script src="peerjs.min.js"></script><script src="app.js"></script><script src="kaart.js"></script><script src="europa.js"></script><script src="wereld.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('veld'),cx=cv.getContext('2d'),KM=20;
+const rust=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// ---------- de twee werelden. t: vlak, punt, lijn of zone
+const maak=(K,f,vlak,punt,meer=[])=>({K,f,vlak,punt,meer,buiten:K.buiten&&new Path2D(K.buiten)});
+const kl1=['#f4b942','#9ccb6b','#f08a6c','#f7d978','#c9a2d6','#a8d492','#f3a3b2','#f7cf5e','#f08a6c','#a5d07e','#f6c15a','#d79bc4'],kl2=['#f4b942','#9ccb6b','#f08a6c','#c9a2d6','#f7e08a','#f3a3b2'];
+const NL=maak(KAART,1,KAART.prov.map((p,i)=>({...p,i,id:'v'+p.n,t:'vlak',soort:'de provincie',kleur:kl1[i],pad:new Path2D(p.d)})),[]);
+NL.punt=KAART.pl.map(([n,x,y,p,l])=>({n,x,y,l,id:'p'+n,t:'punt',soort:'',in:NL.vlak[p]}));
+const EU=maak(EUROPA,10,EUROPA.land.map((p,i)=>({...p,i,id:'v'+p.n,t:'vlak',soort:'het land',kleur:kl2[p.k],pad:new Path2D(p.d)})),[],[
+ ...EUROPA.riv.map(z=>{const pts=z.l.flat(),m=z.l.reduce((a,b)=>a.length>b.length?a:b);const [x,y]=m[m.length>>1];return{n:z.n,x,y,pts,id:'l'+z.n,t:'lijn',soort:'de rivier',pad:new Path2D(z.l.map(l=>'M'+l.map(q=>q.join(' ')).join('L')).join(''))}}),
+ ...EUROPA.zone.map(z=>({...z,t2:z.t,id:'z'+z.n,t:'zone',soort:z.s==='zee'?'de zee':'het gebergte',pad:new Path2D(z.d)}))]);
+// rivieren krijgen extra punten, zodat je overal op de lijn kunt landen
+const dicht=l=>l.flatMap(([x,y],i)=>{if(!i)return[[x,y]];const [a,b]=l[i-1],n=Math.ceil(Math.hypot(x-a,y-b)/50);return Array.from({length:n},(_,j)=>[a+(x-a)*(j+1)/n,b+(y-b)*(j+1)/n])});
+const SOORT={zee:'de zee',berg:'het gebergte',woestijn:'de woestijn',meer:'het meer',oceaan:'de oceaan'};
+const vlakVan=(p,i,soort='het land')=>({...p,i,id:'v'+p.n,t:'vlak',soort,kleur:p.k===7?'#eef2f5':kl2[p.k],pad:new Path2D(p.d)});
+const natuur=A=>[...A.riv.map(z=>{const m=z.l.reduce((a,b)=>a.length>b.length?a:b),[x,y]=m[m.length>>1];return{n:z.n,x,y,pts:z.l.flatMap(dicht),id:'l'+z.n,t:'lijn',soort:'de rivier',pad:new Path2D(z.l.map(l=>'M'+l.map(q=>q.join(' ')).join('L')).join(''))}}),...A.zone.map(z=>({...z,t2:z.t,id:'z'+z.n,t:'zone',soort:SOORT[z.s],pad:new Path2D(z.d)}))];
+const steden=(A,w)=>A.stad.map(([n,x,y,l])=>({n,x,y,id:'p'+n,t:'punt',soort:'de stad',in:w.vlak.find(v=>v.n===l)}));
+EU.vlak.push(...AARDE.eu.land.map((p,i)=>vlakVan(p,EU.vlak.length+i)));EU.meer.push(...natuur(AARDE.eu));Object.assign(EUROPA.cap,AARDE.eu.cap);for(const k of['droog','ijs','nat'])EUROPA[k]=AARDE.eu[k];
+EU.punt=EUROPA.stad.map(([n,x,y,l])=>({n,x,y,id:'p'+n,t:'punt',soort:'de stad',in:EU.vlak.find(v=>v.n===l)}));EU.punt.push(...steden(AARDE.eu,EU).filter(p=>!EU.punt.some(q=>q.n===p.n)));
+const lijst=t=>t.split(',');
+const BLAD={
+ nl:{w:NL,naam:'Nederland',start:[3050,3300,-.6]},
+ e1:{w:EU,naam:'Landen van Europa',start:[4500,4500,-.6],l:lijst('IJsland,Noorwegen,Zweden,Finland,Denemarken,Verenigd Koninkrijk,Ierland,Nederland,België,Luxemburg,Duitsland,Polen,Tsjechië,Oostenrijk,Zwitserland,Frankrijk,Italië,Spanje,Portugal'),s:lijst('Reykjavik,Oslo,Stockholm,Helsinki,Kopenhagen,Dublin,Londen,Amsterdam,Brussel,Luxemburg,Berlijn,Warschau,Praag,Wenen,Bern,Parijs,Madrid,Lissabon,Rome'),m:[]},
+ e7:{w:EU,naam:'Oost-Europa',start:[5900,4500,-.6],l:lijst('Nederland,Polen,Estland,Letland,Litouwen,Wit-Rusland,Oekraïne,Moldavië*,Roemenië,Bulgarije,Rusland'),s:lijst('Sint Petersburg,Moskou,Minsk*,Kiev,Warschau,Kraków*,Odesa*,Boekarest,Sofia'),m:lijst('Oostzee,Zwarte Zee,Wisla*,Oder*,Dnjepr*,Donau,Karpaten,Balkan*,Kaukasus')}};
+NL.key='n';EU.key='e';
+const DEEL={eu:'Europa',az:'Azië',af:'Afrika',na:'Noord-Amerika',za:'Zuid-Amerika',oc:'Oceanië',we:'Hele wereld'},LETTER={az:'a',af:'f',na:'m',za:'z',oc:'o',we:'w'},MAAT={az:.95,af:1.15,na:1.2,za:1.35,oc:1.3,we:.36},MIDDEN={az:'China',af:'Democratische Republiek Congo',na:'Verenigde Staten',za:'Brazilië',oc:'Australië',we:'Afrika'};
+const EXTRAW=[];
+BLAD.eu={w:EU,naam:'Europa',start:[4500,4500,-.6],l:EU.vlak.filter(p=>EUROPA.cap[p.n]||['Monaco','San Marino','Vaticaanstad'].includes(p.n)),s:EU.punt,m:EU.meer};
+for(const k in LETTER){const A=AARDE[k],w=maak(A,20/MAAT[k],A.land.map((p,i)=>vlakVan(p,i,k==='we'?'het werelddeel':'het land')),[],natuur(A));A.lab=[];w.key=LETTER[k];w.punt=steden(A,w);EXTRAW.push(w);const c=w.vlak.find(p=>p.n===MIDDEN[k]);BLAD[k]={w,naam:DEEL[k],start:[c.x,c.y,-.6],l:w.vlak.filter(p=>p.doel),s:w.punt,m:w.meer}}
+const BEKEND={eu:'IJsland,Noorwegen,Zweden,Finland,Denemarken,Verenigd Koninkrijk,Ierland,Nederland,België,Duitsland,Polen,Tsjechië,Oostenrijk,Zwitserland,Frankrijk,Italië,Spanje,Portugal,Griekenland,Hongarije,Roemenië,Bulgarije,Oekraïne,Rusland,Kroatië',az:'Turkije,Rusland,Kazachstan,China,Mongolië,Japan,Zuid-Korea,Noord-Korea,India,Pakistan,Afghanistan,Iran,Irak,Syrië,Israël,Saoedi-Arabië,Vietnam,Thailand,Maleisië,Indonesië,Filipijnen',af:'Marokko,Algerije,Tunesië,Libië,Egypte,Soedan,Ethiopië,Somalië,Kenia,Tanzania,Democratische Republiek Congo,Nigeria,Ghana,Mali,Senegal,Angola,Namibië,Zuid-Afrika,Madagaskar,Mozambique',na:"Verenigde Staten,Canada,Mexico,Cuba,Guatemala,Costa Rica,Panama,Jamaica,Haïti,Dominicaanse Republiek"};
+for(const k in BEKEND)BEKEND[k]=new Set(lijst(BEKEND[k]));
+for(const [w,l] of[NL,EU,...EXTRAW].map(w=>[w.key+':',[...w.vlak,...w.punt,...w.meer]]))for(const p of l)p.u=w+p.id;
+for(const b of[BLAD.e1,BLAD.e7]){const z=(a,bron)=>a.map(n=>{const o=bron.find(p=>p.n===n.replace('*',''));return{...o,ster:n.endsWith('*')}});b.l=z(b.l,EU.vlak);b.s=z(b.s,EU.punt);b.m=z(b.m,EU.meer)}
+BLAD.nl.l=NL.vlak;BLAD.nl.s=NL.punt;BLAD.nl.m=[];
+const uniek=a=>[...new Map(a.map(p=>[p.u,p])).values()];
+// kaarten van dezelfde wereld, zoals de twee toetsbladen, vormen samen één kaart
+const WERELDEN='neafmzow',samenB=new Map();
+const samenBlad=ks=>{if(ks.length===1)return BLAD[ks[0]];const k=ks.join();if(!samenB.has(k)){const b=ks.map(q=>BLAD[q]);samenB.set(k,{w:b[0].w,naam:'Europa',start:[5200,4500,-.6],l:uniek(b.flatMap(q=>q.l)),s:uniek(b.flatMap(q=>q.s)),m:uniek(b.flatMap(q=>q.m))})}return samenB.get(k)};
+const bladVan=(p,ks)=>samenBlad(ks.filter(k=>BLAD[k].w.key===p.u[0]));
+const bladenVan=ks=>[...WERELDEN].filter(w=>ks.some(k=>BLAD[k].w.key===w)).map(w=>samenBlad(ks.filter(k=>BLAD[k].w.key===w)));
+const TIP={Oostzee:'Deze zee ligt tussen Zweden en de Baltische landen.','Zwarte Zee':'Deze zee ligt ten zuiden van Oekraïne.',Wisla:'Deze rivier stroomt door Polen.',Oder:'Deze rivier loopt langs de grens van Polen en Duitsland.',Dnjepr:'Deze rivier stroomt door Oekraïne.',Donau:'Deze rivier stroomt van Duitsland naar de Zwarte Zee.',Karpaten:'Dit gebergte ligt voor een groot deel in Roemenië.',Balkan:'Dit gebergte ligt in Bulgarije.',Kaukasus:'Dit gebergte ligt tussen de Zwarte Zee en de Kaspische Zee.'};
+Object.assign(TIP,{"Noordzee": "Deze zee ligt tussen Groot-Brittannië en Nederland.", "Middellandse Zee": "Deze zee ligt tussen Europa en Afrika.", "Adriatische Zee": "Deze zee ligt tussen Italië en Kroatië.", "Alpen": "Dit gebergte ligt onder meer in Zwitserland en Oostenrijk.", "Pyreneeën": "Dit gebergte ligt op de grens van Frankrijk en Spanje.", "Apennijnen": "Dit gebergte loopt van noord naar zuid door Italië.", "Rijn": "Deze rivier stroomt van Zwitserland via Duitsland naar Nederland.", "Wolga": "Deze rivier stroomt door Rusland en is de langste van Europa.", "Seine": "Deze rivier stroomt door Parijs.", "Theems": "Deze rivier stroomt door Londen.", "Loire": "Deze rivier stroomt door Frankrijk naar de Atlantische Oceaan.", "Rhône": "Deze rivier stroomt van Zwitserland door Frankrijk naar de Middellandse Zee.", "Po": "Deze rivier stroomt door het noorden van Italië.", "Elbe": "Deze rivier stroomt van Tsjechië door Duitsland naar de Noordzee.", "Taag": "Deze rivier stroomt door Spanje en Portugal.", "Ebro": "Deze rivier stroomt door het noordoosten van Spanje.", "Ganges": "Deze rivier stroomt door het noorden van India.", "Indus": "Deze rivier stroomt door Pakistan.", "Jangtsekiang": "Deze rivier stroomt door China en is de langste van Azië.", "Gele Rivier": "Deze rivier stroomt door het noorden van China.", "Mekong": "Deze rivier stroomt onder meer door Laos, Cambodja en Vietnam.", "Eufraat": "Deze rivier stroomt van Turkije door Syrië en Irak.", "Tigris": "Deze rivier stroomt door Bagdad.", "Ob": "Deze rivier stroomt door het westen van Siberië.", "Jenisej": "Deze rivier stroomt midden door Siberië, tussen de Ob en de Lena.", "Lena": "Deze rivier stroomt door het oosten van Siberië.", "Himalaya": "Dit gebergte ligt onder meer in Nepal en Bhutan.", "Oeral": "Dit gebergte in Rusland is de grens tussen Europa en Azië.", "Gobi": "Deze woestijn ligt in Mongolië en China.", "Rub al Khali": "Deze woestijn ligt in het zuiden van Saoedi-Arabië.", "Kaspische Zee": "Deze zee ligt tussen Azerbeidzjan en Kazachstan.", "Rode Zee": "Deze zee ligt tussen Afrika en Saoedi-Arabië.", "Perzische Golf": "Deze golf ligt tussen Iran en Saoedi-Arabië.", "Arabische Zee": "Deze zee ligt tussen India en het Arabisch Schiereiland.", "Golf van Bengalen": "Deze golf ligt ten oosten van India.", "Zuid-Chinese Zee": "Deze zee ligt tussen Vietnam en de Filipijnen.", "Japanse Zee": "Deze zee ligt tussen Japan en Korea.", "Baikalmeer": "Dit meer ligt in Rusland, ten noorden van Mongolië.", "Nijl": "Deze rivier stroomt door Soedan en Egypte naar de Middellandse Zee.", "Kongo": "Deze rivier stroomt door de Democratische Republiek Congo.", "Niger": "Deze rivier stroomt onder meer door Mali, Niger en Nigeria.", "Zambezi": "Deze rivier stroomt langs de grens van Zambia en Zimbabwe.", "Sahara": "Deze woestijn beslaat bijna heel het noorden van Afrika.", "Kalahari": "Deze woestijn ligt voor een groot deel in Botswana.", "Atlasgebergte": "Dit gebergte ligt in Marokko, Algerije en Tunesië.", "Drakensbergen": "Dit gebergte ligt in Zuid-Afrika en Lesotho.", "Hoogland van Ethiopië": "De naam zegt het al: zoek het land Ethiopië.", "Victoriameer": "Dit meer ligt tussen Oeganda, Kenia en Tanzania.", "Tanganyikameer": "Dit lange, smalle meer ligt tussen Tanzania en de Democratische Republiek Congo.", "Mississippi": "Deze rivier stroomt door de Verenigde Staten naar de Golf van Mexico.", "Missouri": "Deze zijrivier van de Mississippi komt uit de Rocky Mountains.", "Colorado": "Deze rivier stroomt door de Grand Canyon.", "Rio Grande": "Deze rivier is de grens tussen Texas en Mexico.", "Yukon": "Deze rivier stroomt door Canada en Alaska.", "Saint Lawrence": "Deze rivier stroomt van de Grote Meren door Canada naar de Atlantische Oceaan.", "Rocky Mountains": "Dit gebergte ligt in het westen van Canada en de Verenigde Staten.", "Appalachen": "Dit gebergte ligt in het oosten van de Verenigde Staten.", "Hudsonbaai": "Deze grote baai ligt in Canada.", "Golf van Mexico": "Deze golf ligt tussen Mexico, de Verenigde Staten en Cuba.", "Caribische Zee": "Deze zee ligt tussen Cuba en Zuid-Amerika.", "Grote Meren": "Deze vijf meren liggen op of bij de grens van Canada en de Verenigde Staten.", "Amazone": "Deze rivier stroomt door Peru en Brazilië.", "Paraná": "Deze rivier stroomt door Brazilië, Paraguay en Argentinië.", "Orinoco": "Deze rivier stroomt door Venezuela.", "Andes": "Dit gebergte loopt langs de hele westkust van Zuid-Amerika.", "Atacama": "Deze woestijn ligt in het noorden van Chili.", "Titicacameer": "Dit meer ligt op de grens van Peru en Bolivia.", "Murray": "Deze rivier stroomt door het zuidoosten van Australië.", "Darling": "Deze zijrivier van de Murray stroomt door het oosten van Australië.", "Groot Australisch Scheidingsgebergte": "Dit gebergte ligt langs de oostkust van Australië.", "Zuidelijke Alpen": "Dit gebergte ligt in Nieuw-Zeeland.", "Grote Victoriawoestijn": "Deze woestijn ligt in het zuiden van Australië.", "Tasmanzee": "Deze zee ligt tussen Australië en Nieuw-Zeeland.", "Koraalzee": "Deze zee ligt ten noordoosten van Australië.", "Grote Oceaan": "Deze oceaan ligt tussen Amerika en Azië.", "Atlantische Oceaan": "Deze oceaan ligt tussen Amerika en Europa en Afrika.", "Indische Oceaan": "Deze oceaan ligt tussen Afrika en Australië.", "Noordelijke IJszee": "Deze oceaan ligt rond de Noordpool.", "Zuidelijke Oceaan": "Deze oceaan ligt rond Antarctica.", "Europa": "In dit werelddeel ligt Nederland.", "Azië": "In dit werelddeel liggen China en India.", "Afrika": "In dit werelddeel ligt de Sahara.", "Noord-Amerika": "In dit werelddeel ligt Canada.", "Zuid-Amerika": "In dit werelddeel ligt Brazilië.", "Oceanië": "In dit werelddeel ligt Australië.", "Antarctica": "In dit werelddeel ligt de Zuidpool.", "Israël": "Dit land ligt aan de Middellandse Zee, tussen Libanon en Egypte.", "Monaco": "Dit piepkleine land ligt aan de zuidkust van Frankrijk.", "San Marino": "Dit piepkleine land ligt helemaal binnen Italië.", "Vaticaanstad": "Het kleinste land ter wereld ligt midden in Rome.", "Nauru": "Dit eilandje ligt vlak bij de evenaar, ten noordoosten van Papoea-Nieuw-Guinea."});
+const pl=NL.punt;let blad=BLAD.nl,K=KAART,prov=NL.vlak,actief=new Set(NL.vlak.map(p=>p.id));
+let spel=null;
+const SETS=[['h','Hoofdsteden'],['g','Grote plaatsen'],['k','Kleine plaatsen'],['a','Alle plaatsen'],['p','Provincies'],['e','Eigen lijst']];
+const WIJZE=[['o','Oefenen'],['t','Tijdrace'],['v','Verkennen']];
+const lees=(k,d)=>{try{return JSON.parse(localStorage.getItem('topo.'+k))??d}catch{return d}};
+const schrijf=(k,v)=>{try{localStorage.setItem('topo.'+k,JSON.stringify(v))}catch{}};
+const WATER='Zeeën, rivieren en gebergten',ALLES='Alles door elkaar',VOL=[['g','Bekende landen'],['l','Alle landen'],['s','Hoofdsteden'],['w',WATER],['x',ALLES]];
+const ESETS={e1:[['l','Landen'],['s','Hoofdsteden'],['x',ALLES]],e7:[['l','Landen'],['s','Steden'],['w',WATER],['x',ALLES]],eu:VOL,az:VOL,af:VOL,na:VOL,za:VOL.slice(1),oc:VOL.slice(1),we:[['x','Werelddelen en oceanen'],['l','Werelddelen'],['w','Oceanen']]};
+const mag=(l,x,d)=>l.some(q=>q[0]===x)?x:d;
+const keuring=k=>{const a=(Array.isArray(k?.kaarten)?k.kaarten:[k?.kaart]).filter(q=>BLAD[q]),ks=Object.keys(BLAD).filter(q=>a.includes(q)),o={kaarten:ks.length?ks:['nl'],set:mag(SETS,k?.set,'h'),prv:/^(-1|\d|1[01])$/.test(k?.prv)?String(k.prv):'-1',ster:k?.ster!==false};
+ for(const q in ESETS)o[q]=mag(ESETS[q],k?.[q]??(q[0]==='e'&&q!=='eu'?k?.eset:0),q==='e1'||q==='e7'?'l':ESETS[q][0][0]);return o};
+let keuze={...keuring(lees('keuze',{})),wijze:mag([['o'],['t'],['v']],lees('keuze',{}).wijze,'o')},eigen=new Set(lees('eigen',[])),record=lees('record',{});
+
+// ---------- spelers, punten en badges
+const opties=(el,naam,lijst,nu)=>el.innerHTML=lijst.map(([v,t])=>`<label><input type="radio" name="${naam}" id="${naam}-${v}" value="${v}" ${v===nu?'checked':''}><span>${t}</span></label>`).join('');
+// vliegtuigen van bovenaf, neus naar boven. deel: [kleur, pad]; prop: [x,y,breedte]; vlam: straalpijpen [x,y]
+const sym=p=>'M'+[...p,...p.map(([x,y])=>[-x,y]).reverse()].map(q=>q.join(' ')).join('L')+'Z';
+const paar=p=>'M'+p.map(q=>q.join(' ')).join('L')+'ZM'+p.map(([x,y])=>[-x,y].join(' ')).join('L')+'Z';
+const romp=(w,a,b,nk,st)=>`M0 ${a}C${w*.75} ${a+nk*.1} ${w} ${a+nk*.55} ${w} ${a+nk}L${w} ${b-st}Q${w*.8} ${b-st*.4} ${w*.2} ${b}L${-w*.2} ${b}Q${-w*.8} ${b-st*.4} ${-w} ${b-st}L${-w} ${a+nk}C${-w} ${a+nk*.55} ${-w*.75} ${a+nk*.1} 0 ${a}Z`;
+const rond=(x,y,q)=>`M${x-q} ${y}a${q} ${q} 0 1 0 ${2*q} 0a${q} ${q} 0 1 0 ${-2*q} 0Z`;
+const motor=(x,a,b,w)=>paar([[x-w,a+1.5],[x-w*.6,a],[x+w*.6,a],[x+w,a+1.5],[x+w*.7,b],[x-w*.7,b]]);
+const ramen=(x,a,b,st)=>{let d='';for(let y=a;y<b;y+=st)d+=`M${x} ${y}h1v1.200h-1zM${-x-1} ${y}h1v1.200h-1z`;return d};
+const SKIN=[
+ {n:'Cessna 172',w:'Dit is het meest gebouwde vliegtuig ter wereld. Veel piloten leren er vliegen.',z:.95,prop:[[0,-31,14]],deel:[
+  ['#f4f6f8',sym([[0,21],[13,23],[13,29],[0,30]])],['#ffffff',romp(5.2,-30,31,10,36)],['#d9291c',paar([[3.4,-20],[5.2,-20],[5.2,-4],[1.6,29],[.6,29]])],['#8fd0ee',sym([[0,-19],[4.4,-17.5],[4.8,-11],[0,-11]])],
+  ['#ffffff',sym([[0,-13],[22,-13],[38,-10.5],[38,-3.5],[22,-.5],[0,0]])],['#dbe3ea',sym([[0,-4.5],[22,-4.5],[38,-5.8],[38,-3.5],[22,-.5],[0,0]])],['#d9291c',paar([[31,-11.6],[38,-10.5],[38,-3.5],[31,-2.2]])],['#d9291c',sym([[0,16],[1,20],[1,31],[0,32]])]]},
+ {n:'Fokker Dr.I',w:'Een driedekker van de Nederlander Anthony Fokker. De Rode Baron vloog ermee.',z:.95,prop:[[0,-28,15]],deel:[
+  ['#8e150c',sym([[0,-10],[33,-10],[35,-8],[35,0],[33,2],[0,2]])],['#c9241a',sym([[0,19],[5,19],[12,24],[12,28],[8,31],[0,30]])],['#d9291c',romp(5.4,-25,31,5,38)],['#4b4f57',romp(6,-27,-18,4,1)],
+  ['#e4352a',sym([[0,-18],[34,-18],[36,-16],[36,-9],[34,-7],[0,-7]])],['#f2675d',sym([[0,-18],[34,-18],[36,-16],[36,-15],[0,-15]])],['#b51d12',paar([[12,-18],[13,-18],[13,-7],[12,-7]])],['#b51d12',paar([[24,-18],[25,-18],[25,-7],[24,-7]])],['#3a1c12',rond(0,-1,3.6)],['#c98a4a',rond(0,-1,2)],['#ffffff',sym([[0,22],[1,24],[1,32],[0,33]])]]},
+ {n:'Spitfire',w:'Een Brits jachtvliegtuig uit de Tweede Wereldoorlog, bekend om zijn ronde vleugels.',z:1,prop:[[0,-35,17]],deel:[
+  ['#5f7343','M0 21C8 20 14 23 14 26C13 29 7 30 0 30C-7 30-13 29-14 26C-14 23-8 20 0 21Z'],['#5f7343','M0-13C20-14 37-8 39-2C36 5 18 10 0 11C-18 10-36 5-39-2C-37-8-20-14 0-13Z'],
+  ['#8a6b43','M10-13.500C16-13 20-12 24-11C18-4 22 2 16 8.500C12 9.800 8 10.500 5 10.800C10 2 6-4 10-13.500ZM-24-11C-20-12-16-13-13-13.200C-12-6-20-2-17 8C-21 7.500-26 6-29 4C-22-2-28-6-24-11Z'],
+  ['#6d8250',romp(4.8,-34,33,14,38)],['#8a6b43','M-4.800-8L4.800-14V-6L-4.800 2ZM-3.600 14L3.900 9L3 18L-2.600 22Z'],['#e9e4d2',romp(2.6,-36,-29,5,1)],['#1f4fa0',rond(27,-2.5,4.6)+rond(-27,-2.5,4.6)],['#d9291c',rond(27,-2.5,2)+rond(-27,-2.5,2)],['#a9dcf2',romp(2.7,-7,6,4,4)],['#3f4f2d',sym([[0,20],[.9,23],[.9,33],[0,34]])]]},
+ {n:'DC-3 Dakota',w:'Deze vloog in 1935 voor het eerst. Sommige vliegen nu nog steeds.',z:1.1,prop:[[12,-21,13],[-12,-21,13]],deel:[
+  ['#b9c4cd',sym([[0,22],[15,26],[15,30],[0,32]])],['#cfd8df',sym([[0,-13],[13,-13],[40,-2],[40,1],[13,4],[0,5]])],['#a9b5bf',sym([[0,-1],[13,-1],[40,-.5],[40,1],[13,4],[0,5]])],['#8b97a1',motor(12,-20,-5,3.4)],['#30363d',motor(12,-20.5,-17.5,3)],
+  ['#e8edf1',romp(5,-32,34,10,38)],['#1f63c4',paar([[3.6,-22],[5,-22],[5,-4],[1.8,28],[.9,28]])],['#1b2a3a',sym([[0,-28],[2.6,-26],[3,-23.5],[0,-24.5]])],['#1f63c4',sym([[0,17],[1,22],[1,34],[0,35]])]]},
+ {n:'Boeing 747',w:'De Jumbojet, met de bekende bult voorop. Hij vloog in 1969 voor het eerst.',z:1.25,vlam:[],deel:[
+  ['#d3dbe2',sym([[0,25],[14,34],[14,37.5],[0,35]])],['#7f8c97',motor(13.5,-7,2,2)],['#7f8c97',motor(25,3,11,2)],['#dfe6eb',sym([[0,-14],[5,-12],[38,15],[39.5,20],[36,19.5],[14,8],[5,8]])],['#b6c2cc',sym([[0,3],[5,3],[15,5],[37,17],[39.5,20],[36,19.5],[14,8],[5,8]])],
+  ['#ffffff',romp(4.8,-40,40,13,28)],['#eaf0f4',romp(3,-36,-10,9,8)],['#1b2a3a',sym([[0,-34],[1.8,-32.5],[2.2,-31],[0,-31.8]])],['#5a7086',ramen(3.6,-25,14,2.6)],['#1f63c4',sym([[0,22],[1.2,28],[1.2,39],[0,41]])]]},
+ {n:'Airbus A380',w:'Het grootste passagiersvliegtuig ooit, met twee volle verdiepingen boven elkaar.',z:1.4,vlam:[],deel:[
+  ['#cfd8e0',sym([[0,23],[16,32],[16,36],[0,34]])],['#5d6b78',motor(14.5,-6,4,2.5)],['#5d6b78',motor(26,3.5,12,2.4)],['#e3e9ee',sym([[0,-17],[6,-14],[39,14],[41,20],[37,19.5],[18,10],[6,12]])],['#b9c5cf',sym([[0,6],[6,6],[18,7],[38,17],[41,20],[37,19.5],[18,10],[6,12]])],
+  ['#ffffff',romp(6.2,-38,39,11,30)],['#1b2a3a',sym([[0,-34.5],[2.8,-32.5],[3.3,-30.5],[0,-31.8]])],['#5a7086',ramen(4.8,-26,13,2.4)],['#d99a00',sym([[0,20],[1.4,26],[1.4,38],[0,40]])],['#d99a00',paar([[4.9,16],[6,12],[3,30],[2.2,32]])]]},
+ {n:'Concorde',w:'Sneller dan het geluid! In ongeveer 3,5 uur van Londen naar New York.',z:1.4,vlam:[[7,32],[-7,32],[10.4,31.5],[-10.4,31.5]],deel:[
+  ['#6b7680',motor(7,14,32,1.7)],['#6b7680',motor(10.4,14,31.5,1.7)],['#f1f4f6','M0-25C3-22 4-14 6-7C8 0 13 7 17 15C19 19 20 22 20.500 26L20.500 28L12 29.500L0 30L-12 29.500L-20.500 28L-20.500 26C-20 22-19 19-17 15C-13 7-8 0-6-7C-4-14-3-22 0-25Z'],
+  ['#c5d0d8','M20.500 26L20.500 28L12 29.500L0 30L-12 29.500L-20.500 28L-20.500 26L-12 26.500L0 27L12 26.500Z'],['#d5dee5','M2.500-10C5 2 9 10 11 26L2.500 27ZM-2.500-10C-5 2-9 10-11 26L-2.500 27Z'],
+  ['#ffffff',romp(2.7,-45,42,20,20)],['#cdd6dd',romp(1.1,-46,-34,10,1)],['#1b2a3a',sym([[0,-34],[1.3,-32.5],[1.5,-30],[0,-30.8]])],['#5a7086',ramen(1.5,-26,14,2)],['#0b4596',sym([[0,16],[1.1,24],[1.1,33],[0,36]])],['#d9291c',sym([[0,26],[1.1,30],[1.1,33],[0,36]])]]},
+ {n:'SR-71 Blackbird',w:'Het snelste straalvliegtuig ooit: meer dan 3.500 kilometer per uur.',z:1.2,vlam:[[13.5,29],[-13.5,29]],deel:[
+  ['#24282e',sym([[0,-42],[1.6,-36],[4,-24],[5.6,-10],[9,0],[27,15],[27,20],[17,25],[8,24],[3,25],[0,31]])],['#3a4048',sym([[0,-40],[1,-34],[2.4,-20],[2.8,0],[2,20],[0,30]])],['#15181c',motor(13.5,-3,28,3.6)],['#4a515a',motor(13.5,-3,24,1.6)],['#0c0e10',paar([[13.5,-10],[14.7,-3],[12.3,-3]])],['#d9291c',paar([[12.6,14],[13.2,14],[12.4,27],[11.8,27]])],['#7fa8bd',sym([[0,-31],[1.3,-28.5],[1.4,-24],[0,-23]])]]}];
+for(const q of SKIN)q.pad=q.deel.map(([k,d])=>[k,new Path2D(d)]);
+const RANG=[[0,'Leerling'],[150,'Zweefvlieger'],[500,'Piloot'],[1200,'Stuntpiloot'],[2200,'Kapitein'],[3500,'Gezagvoerder'],[5000,'Testpiloot'],[7500,'Luchtlegende']],TOPSKIN=SKIN.length-1;
+const rangVan=xp=>RANG.filter(q=>xp>=q[0]).length-1;
+const vliegSvg=(k,z=40)=>{const c=SKIN[k]||SKIN[0];return `<svg width="${z}" height="${z}" viewBox="-40 -40 80 80" aria-hidden="true"><g transform="rotate(35)scale(.93)" stroke-linejoin="round"><path d="${c.deel.map(q=>q[1]).join('')}" fill="none" stroke="#10243b" stroke-width="2.4"/>${c.deel.map(q=>`<path d="${q[1]}" fill="${q[0]}"/>`).join('')}${(c.prop||[]).map(([x,y,b])=>`<rect x="${x-b}" y="${y-1}" width="${b*2}" height="2" rx="1" fill="#10243b"/>`).join('')}</g></svg>`};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const dat=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const vandaag=()=>dat(new Date()),dezeWeek=()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return dat(d)};
+const tekstje=(t,n=14)=>typeof t==='string'?t.replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,'').trim().slice(0,n):'';
+const getal=v=>Number.isFinite(v)&&v>=0?Math.min(v,1e9):0;
+const bak=o=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).slice(0,500).map(([k,v])=>[k,getal(v)]));
+// wat uit de gedeelde opslag komt eerst nalopen
+const schoon=o=>({naam:tekstje(o?.naam)||'Speler',skin:Math.min(TOPSKIN,getal(o?.skin)|0),t:Number.isFinite(o?.t)?o.t:0,xp:getal(o?.xp),n:bak(o?.n),ok:bak(o?.ok),z:bak(o?.z),b:bak(o?.b),bg:bak(o?.bg),dag:{d:tekstje(o?.dag?.d,10),c:bak(o?.dag?.c),k:bak(o?.dag?.k)},week:{w:tekstje(o?.week?.w,10),p:getal(o?.week?.p)}});
+const hoogst=(a,b)=>{const o={...a};for(const k in b)o[k]=Math.max(o[k]||0,b[k]);return o};
+// alles telt alleen omhoog, dus twee apparaten samenvoegen is steeds het hoogste nemen
+const voegSamen=(a,b)=>{const nw=a.t>=b.t?a:b;return{naam:nw.naam,skin:nw.skin,t:nw.t,xp:Math.max(a.xp,b.xp),n:hoogst(a.n,b.n),ok:hoogst(a.ok,b.ok),z:hoogst(a.z,b.z),b:hoogst(a.b,b.b),bg:hoogst(a.bg,b.bg),
+ dag:a.dag.d===b.dag.d?{d:a.dag.d,c:hoogst(a.dag.c,b.dag.c),k:hoogst(a.dag.k,b.dag.k)}:a.dag.d>b.dag.d?a.dag:b.dag,week:a.week.w===b.week.w?{w:a.week.w,p:Math.max(a.week.p,b.week.p)}:a.week.w>b.week.w?a.week:b.week}};
+let spelers={},wieId=lees('wie',''),reeks=0,db=null,geluid=lees('geluid',true),tab='vlieg',periode='week';
+for(const [k,o] of Object.entries(lees('spelers',{})))spelers[k]={...schoon(o),sync:!!o.sync,vuil:!!o.vuil};
+const wie=()=>spelers[wieId]||null;
+const lokaal=()=>{schrijf('spelers',spelers);schrijf('wie',wieId)};
+const bezig={};
+async function naarDb(id){ // per speler hooguit één schrijfactie tegelijk
+ if(!db||bezig[id]||!spelers[id]?.vuil)return;bezig[id]=1;const p=spelers[id];p.vuil=false;const {sync,vuil,...d}=p;
+ try{await db.doc('spelers/'+id).set(JSON.parse(JSON.stringify(d)));if(spelers[id])spelers[id].sync=true}
+ catch(e){if(spelers[id])spelers[id].vuil=true;if(e?.code==='invalid_argument'){db=null;opslagTekst='Je scores worden alleen op dit apparaat bewaard: je mag dit spel wel bekijken, maar niet meeschrijven.'}}
+ delete bezig[id];lokaal();if(db&&spelers[id]?.vuil)setTimeout(naarDb,4000,id)}
+let wachtDb=0,opslagTekst='Je scores worden op dit apparaat bewaard.';
+function bewaar(id=wieId){if(!spelers[id])return;spelers[id].vuil=true;lokaal();clearTimeout(wachtDb);wachtDb=setTimeout(()=>{for(const k in spelers)naarDb(k)},1500)}
+const telOk=(p,l)=>l.filter(q=>p.ok[q.u]).length;
+const IC={vlieg:'M12 2l2 7 8 4v2l-8-2-1 6 3 2v1l-4-1-4 1v-1l3-2-1-6-8 2v-2l8-4z',ster:'M12 2l3 7 7 .6-5.300 4.800 1.600 7.100L12 17.600 5.700 21.500l1.600-7.100L2 9.600 9 9z',flits:'M13 2L5 14h6l-2 8 9-13h-6z',klok:'M10 1h4v2h-4zM12 4a9 9 0 100 18 9 9 0 000-18zm1 4v6h-2V8z',berg:'M2 20L9 7l4 7 2-3 7 9z',vlag:'M5 2h2v20H5zM8 3h12l-3 4 3 4H8z',kaart:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 5v12l6 2V7z',stad:'M4 21V10l4-3V4h2v3l2-2 2 2V4h2v3l4 3v11h-6v-5h-4v5z',wereld:'M12 2a10 10 0 100 20 10 10 0 000-20zm0 3c2 0 3 3 3 7s-1 7-3 7-3-3-3-7 1-7 3-7z',hart:'M12 21S3 15 3 8.500a4.500 4.500 0 019-1 4.500 4.500 0 019 1C21 15 12 21 12 21z',vlam:'M12 2c1 5 6 7 6 13a6 6 0 01-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-10z',dag:'M4 4h3V2h2v2h6V2h2v2h3v17H4zM6 9v10h12V9z',beker:'M6 3h12v2h3c0 5-2 7-5 7-1 2-2 3-3 3v3h4v3H7v-3h4v-3c-1 0-2-1-3-3-3 0-5-2-5-7h3z',oog:'M1 12C5 5 19 5 23 12 19 19 5 19 1 12zM12 8a4 4 0 100 8 4 4 0 000-8z'};
+const medaille=(ic,kl,aan)=>`<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 1l6 4 7-1 3 7 6 4-1 7 2 7-5 5-2 7-7 1-6 5-6-3-7 2-4-6-7-3 1-7-3-6 4-6 0-7 7-3 4-6z" fill="${aan?'#e0a100':'#c3cfd8'}"/><circle cx="24" cy="24" r="17" fill="${aan?kl:'#9fb0bc'}"/><path d="M24 7a17 17 0 010 34z" fill="#0002"/><path transform="translate(12.500 12.500) scale(.96)" fill-rule="evenodd" d="${IC[ic]}" fill="${aan?'#fff':'#dfe7ec'}"/></svg>`;
+const n=k=>p=>p.n[k]||0;
+const BADGE=[
+ ['eerste','Eerste landing','Land één keer goed','vlieg','#d9291c',1,n('goed')],
+ ['reeks10','Tien op rij','10 keer achter elkaar goed','vlam','#e8641b',10,n('reeks')],
+ ['reeks25','Onstuitbaar','25 keer achter elkaar goed','vlam','#8e150c',25,n('reeks')],
+ ['foutloos','Foutloze vlucht','Een ronde van 10 of meer zonder fout','ster','#0b4596',1,n('foutloos')],
+ ['prov','Provinciebaas','Alle 12 provincies','kaart','#4f9a3a',12,p=>telOk(p,(NL.vlak))],
+ ['hoofd','Hoofdstadheld','Alle 12 provinciehoofdsteden','stad','#0b4596',12,p=>telOk(p,(NL.punt.filter(q=>q.l===0)))],
+ ['nl60','Kenner van Nederland','60 Nederlandse plaatsen','vlag','#e8641b',60,p=>telOk(p,(NL.punt))],
+ ['eul','Landenkenner','Alle 19 landen van Europa','wereld','#1f63c4',19,p=>telOk(p,BLAD.e1.l)],
+ ['eus','Stedentripper','Alle 19 hoofdsteden van Europa','stad','#7a3fb0',19,p=>telOk(p,BLAD.e1.s)],
+ ['oost','Oost-Europa-expert','Alles op de kaart Oost-Europa','kaart','#a3322a',29,p=>telOk(p,[...BLAD.e7.l,...BLAD.e7.s,...BLAD.e7.m])],
+ ['natuur','Natuurgids','Alle zeeën, rivieren en gebergten van Oost-Europa','berg','#2f8f3c',9,p=>telOk(p,BLAD.e7.m)],
+ ['eug','Europa-expert','Alle landen van heel Europa','wereld','#0b4596',BLAD.eu.l.length,p=>telOk(p,BLAD.eu.l)],
+ ['azk','Azië-kenner','Alle landen van Azië','wereld','#d9291c',BLAD.az.l.length,p=>telOk(p,BLAD.az.l)],
+ ['afk','Afrika-kenner','Alle landen van Afrika','wereld','#d99a00',BLAD.af.l.length,p=>telOk(p,BLAD.af.l)],
+ ['nak','Noord-Amerika-kenner','Alle landen van Noord-Amerika','wereld','#e8641b',BLAD.na.l.length,p=>telOk(p,BLAD.na.l)],
+ ['zak','Zuid-Amerika-kenner','Alle landen van Zuid-Amerika','wereld','#2f8f3c',BLAD.za.l.length,p=>telOk(p,BLAD.za.l)],
+ ['ock','Oceanië-kenner','Alle landen van Oceanië','wereld','#0f7f8c',BLAD.oc.l.length,p=>telOk(p,BLAD.oc.l)],
+ ['wer','Wereldburger','Alle werelddelen en oceanen','wereld','#7a3fb0',12,p=>telOk(p,[...BLAD.we.l,...BLAD.we.m])],
+ ['hs100','Hoofdstadprofessor','100 hoofdsteden buiten Nederland','stad','#c93a6e',100,p=>telOk(p,[...EU.punt,...EXTRAW.flatMap(w=>w.punt)])],
+ ['flits','Bliksemlanding','Binnen 5 seconden goed in een tijdrace','flits','#d99a00',1,n('flits')],
+ ['race','Racepiloot','1500 punten in één tijdrace','klok','#d9291c',1500,n('race')],
+ ['door','Doorzetter','Je fouten opnieuw en alles goed','hart','#c93a6e',1,n('door')],
+ ['dagen','Vaste vlieger','Speel op 5 verschillende dagen','dag','#0f7f8c',5,n('dagen')],
+ ['uitd','Uitdager','Haal 10 uitdagingen','beker','#7a3fb0',10,n('uitd')],
+ ['zien','Ontdekker','Vlieg over 40 namen bij Verkennen','oog','#2f8f3c',40,p=>Object.keys(p.z).length],
+ ['km','Rondje om de aarde','Vlieg 40.000 kilometer','wereld','#0f7f8c',40000,n('km')],
+ ['duo','Vliegmaatjes','Speel een ronde met zijn tweeën','vlieg','#c93a6e',1,n('duo')],
+ ['duel','Duelkampioen','Win 5 duels','beker','#d99a00',5,n('duel')]];
+const UITD=[['goed',10,'Land 10 keer in één keer goed'],['reeks',5,'Land 5 keer achter elkaar goed'],['race',800,'Haal 800 punten in een tijdrace'],['eu',8,'Land op 8 plekken in Europa'],['nl',8,'Land op 8 plekken in Nederland'],['stad',6,'Land op 6 steden'],['rond',1,'Maak een ronde helemaal af'],['nat',3,'Land 3 keer op een zee, rivier of gebergte'],['nieuw',5,'Land op 5 plekken die je nog niet eerder goed had'],['snel',3,'Land 3 keer goed binnen 8 seconden']];
+function dagUitd(){let h=0;for(const c of vandaag())h=(h*31+c.charCodeAt(0))>>>0;const a=vandaag()>'2026-12-31'?[...UITD,['wereld',8,'Land op 8 plekken buiten Europa']]:[...UITD],u=[];while(u.length<3){h=(h*1103515245+12345)>>>0;u.push(a.splice((h>>>8)%a.length,1)[0])}return u}
+const rij3=[];let toastBezig=false;
+function toast(beeld,kop,sub,eerst){rij3[eerst?'unshift':'push']([beeld,kop,sub]);if(!toastBezig)volgende()}
+function volgende(){const q=rij3.shift();toastBezig=!!q;const t=$('toast');t.hidden=true;if(!q)return;t.innerHTML=q[0]+`<span><b>${esc(q[1])}</b>${esc(q[2])}</span>`;void t.offsetWidth;t.hidden=false;toon([523,659,784,1047],.09);setTimeout(volgende,2800)}
+let ac=null;
+function toon(f,d=.1,soort='triangle'){if(!geluid)return;try{ac??=new AudioContext();if(ac.state==='suspended')ac.resume();f.forEach((h,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*d;o.type=soort;o.frequency.value=h;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.14,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d*1.8);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d*2)})}catch{}}
+function dagStart(p){if(p.dag.d!==vandaag()){p.dag={d:vandaag(),c:{},k:{}};p.n.dagen=(p.n.dagen||0)+1}if(p.week.w!==dezeWeek())p.week={w:dezeWeek(),p:0}}
+function xpBij(p,x){const v0=rangVan(p.xp);p.xp+=x;p.week.p+=x;const r1=rangVan(p.xp);if(r1>v0)toast(vliegSvg(r1,54),'Je bent nu '+RANG[r1][1]+'!','Nieuw vliegtuig: '+SKIN[r1].n)}
+const plus=(p,k,x=1)=>{p.n[k]=(p.n[k]||0)+x;p.dag.c[k]=(p.dag.c[k]||0)+x},top=(p,k,x)=>{p.n[k]=Math.max(p.n[k]||0,x);p.dag.c[k]=Math.max(p.dag.c[k]||0,x)};
+function tel(doe){const p=wie();if(!p)return;dagStart(p);doe(p);
+ for(const [k,m,t] of dagUitd())if((p.dag.c[k]||0)>=m&&!p.dag.k[k]){p.dag.k[k]=1;p.n.uitd=(p.n.uitd||0)+1;toast(medaille('beker','#4f9a3a',true),'Uitdaging gehaald! +50',t);xpBij(p,50);if(spel)spel.xp+=50}
+ for(const [id,nm,om,ic,kl,m,f] of BADGE)if(!p.bg[id]&&f(p)>=m){p.bg[id]=1;toast(medaille(ic,kl,true),'Badge: '+nm,om)}
+ bewaar()}
+function beloon(d,eerste,pt){
+ reeks=eerste?reeks+1:0;const x=spel.wijze==='t'?Math.round(pt/10):eerste?10:4;spel.xp+=x;feest();tril(eerste?[40,40,90]:40);toon(eerste?[523,659,784]:[523,659]);
+ const duur=spel.duur,race=spel.wijze==='t';
+ tel(p=>{xpBij(p,x);const k=d.u;
+  plus(p,blad.w===NL?'nl':blad.w===EU?'eu':'wereld');if(d.t==='punt')plus(p,'stad');if(d.t==='lijn'||d.t==='zone')plus(p,'nat');
+  if(eerste){plus(p,'goed');top(p,'reeks',reeks);if(duur<8)plus(p,'snel');if(race&&duur<5)plus(p,'flits');if(!p.ok[k]){p.ok[k]=1;plus(p,'nieuw')}}})}
+const snippers=[];
+function feest(){if(rust)return;for(let i=0;i<46;i++){const a=Math.random()*6.28,q=90+Math.random()*260;snippers.push({x:0,y:0,vx:Math.cos(a)*q,vy:Math.sin(a)*q-120,r:Math.random()*6,k:['#ffd23c','#fff','#d9291c','#0b4596','#4f9a3a'][i%5],t:0})}}
+
+// ---------- tabbladen
+const TABS=['vlieg','samen','dag','badge','rang','wie'];
+function toonTab(t){tab=t;for(const k of TABS)$(k==='vlieg'?'vorm':'t-'+k).hidden=k!==t;for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.t===t);tabBij()}
+const zet=(id,h)=>{const e=$(id);if(e._h!==h){e._h=h;e.innerHTML=h}};
+const balk=(h,m)=>`<span class="balk ${h>=m?'vol':''}"><i style="width:${Math.min(100,h/m*100)}%"></i></span>`;
+function tabBij(){
+ const p=wie(),r0=p?rangVan(p.xp):0,vg=RANG[r0+1];if(p)dagStart(p);
+ zet('pas',p?`${vliegSvg(p.skin,46)}<span>${esc(p.naam)}<small>${RANG[r0][1]}, ${p.xp} punten${vg?`, nog ${vg[0]-p.xp} tot de ${SKIN[r0+1].n}`:''}</small>${balk(vg?p.xp-RANG[r0][0]:1,vg?vg[0]-RANG[r0][0]:1)}</span>`:`${vliegSvg(0,46)}<span>Wie vliegt er?<small>Kies een speler om punten en badges te sparen</small></span>`);
+ const ids=Object.keys(spelers).sort((a,b)=>spelers[a].naam.localeCompare(spelers[b].naam,'nl'));
+ if(tab==='wie'){
+  zet('wielijst',ids.map(k=>`<label><input type="radio" name="wie" id="w-${esc(k)}" value="${esc(k)}" ${k===wieId?'checked':''}><span>${esc(spelers[k].naam)}</span></label>`).join(''));
+  $('skinblok').hidden=$('wis').hidden=!p;$('geluid').checked=geluid;$('wieklaar').textContent=p?'Klaar':'Spelen zonder naam';
+  if(p)zet('skins',SKIN.map((q,i)=>`<button type="button" data-k="${i}" aria-pressed="${i===p.skin}" ${i>r0?'disabled':''}>${vliegSvg(i,64)}<b>${q.n}</b>${i>r0?`<br>${RANG[i][0].toLocaleString('nl')} punten`:''}</button>`).join('')),$('weetje').textContent=SKIN[p.skin].w}
+ if(tab==='dag')zet('uitd',dagUitd().map(([k,m,t])=>{const h=p?.dag.k[k]?m:Math.min(m,p?.dag.c[k]||0);return `<div class="rij"><span><b>${t}</b>${balk(h,m)}</span><span class="pt" style="flex:none">${h>=m?'Gehaald':h+'/'+m}</span></div>`}).join('')+(p?'':'<p style="margin-top:12px">Kies eerst een speler, dan telt je voortgang mee.</p>'));
+ if(tab==='badge'){$('badgekop').textContent=p?`${Object.keys(p.bg).length} van ${BADGE.length} badges`:'Badges';
+  zet('badges',[...BADGE].sort((a,b)=>(p?.bg[b[0]]||0)-(p?.bg[a[0]]||0)).map(([id,nm,om,ic,kl,m,f])=>{const a=!!p?.bg[id],h=p?Math.min(m,Math.floor(f(p))):0;return `<div class="bdg ${a?'':'dicht'}">${medaille(ic,kl,a)}<b>${nm}</b>${om}${!a&&m>1?balk(h,m)+`${h.toLocaleString('nl')} van ${m.toLocaleString('nl')}`:''}</div>`}).join(''))}
+ if(tab==='rang'){const w=dezeWeek(),pt=q=>periode==='week'?(q.week.w===w?q.week.p:0):q.xp,l=ids.map(k=>[k,spelers[k],pt(spelers[k])]).sort((a,b)=>b[2]-a[2]);
+  zet('ranglijst',l.length?l.map(([k,q,x],i)=>`<div class="rij ${k===wieId?'ik':''}"><span class="nr">${i&&l[i-1][2]===x?'':l.findIndex(z=>z[2]===x)+1}</span>${vliegSvg(q.skin,40)}<span><b>${esc(q.naam)}</b><small>${RANG[rangVan(q.xp)][1]}, ${Object.keys(q.bg).length} badges</small></span><span class="pt" style="flex:none">${x}</span></div>`).join('')+(l.length<2?'<p style="margin-top:12px">Voeg nog een speler toe om te strijden om de eerste plek.</p>':''):'<p>Er zijn nog geen spelers. Tik bovenaan op "Wie vliegt er?".</p>');$('opslag').textContent=opslagTekst}
+ if(tab==='samen')samenBij()}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)toonTab(b.dataset.t)};
+$('pas').onclick=()=>toonTab(tab==='wie'?'vlieg':'wie');
+$('wieklaar').onclick=()=>toonTab('vlieg');
+$('wielijst').onchange=e=>{wieId=e.target.value;reeks=0;lokaal();ikBen();tabBij()};
+$('nieuwvorm').onsubmit=e=>{e.preventDefault();const nm=tekstje($('nieuwnaam').value);if(!nm)return $('nieuwnaam').focus();const id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+ spelers[id]={...schoon({naam:nm,t:Date.now(),b:Object.keys(spelers).length?{}:record}),sync:false};wieId=id;reeks=0;$('nieuwnaam').value='';bewaar();ikBen();tabBij()};
+$('skins').onclick=e=>{const b=e.target.closest('button');const p=wie();if(!b||b.disabled||!p)return;p.skin=+b.dataset.k;p.t=Date.now();bewaar();ikBen();tabBij()};
+$('geluid').onchange=e=>{geluid=e.target.checked;schrijf('geluid',geluid);toon([659,784])};
+let wisZeker=0;$('wis').onclick=()=>{const p=wie();if(!p)return;if(Date.now()-wisZeker>5000){wisZeker=Date.now();$('wis').textContent=`Zeker weten? ${p.naam} wissen`;setTimeout(()=>$('wis').textContent='Speler verwijderen',5000);return}
+ const id=wieId;wisZeker=0;$('wis').textContent='Speler verwijderen';delete spelers[id];wieId='';lokaal();db?.doc('spelers/'+id).delete().catch(()=>{});ikBen();tabBij()};
+opties($('periode'),'periode',[['week','Deze week'],['altijd','Altijd']],periode);$('periode').onchange=e=>{periode=e.target.value;tabBij()};
+async function startDb(){const d=await window.claude?.use?.('db');if(!d)return;db=d;
+ d.collection('spelers').onSnapshot(sn=>{const er=new Set();
+  for(const doc of sn.docs){er.add(doc.id);const v=schoon(doc.data()),l=spelers[doc.id];spelers[doc.id]={...(l?voegSamen(l,v):v),sync:true,vuil:!!l?.vuil}}
+  if(!sn.metadata?.fromCache){opslagTekst=window.topoApp.code?'Deze ranglijst wordt gedeeld met de apparaten die jullie code gebruiken.':'Deze ranglijst staat op dit apparaat. Koppel een ander apparaat bij Samen om hem te delen.';for(const k in spelers)if(!er.has(k)){if(spelers[k].sync&&!bezig[k])delete spelers[k];else spelers[k].vuil=true}
+   for(const k in spelers)naarDb(k)}
+  if(!spelers[wieId])wieId='';lokaal();if(!$('menu').hidden)tabBij()},()=>{db=null;opslagTekst='De gedeelde ranglijst is nu niet bereikbaar. Je scores worden op dit apparaat bewaard.'})}
+
+// ---------- met zijn tweeën: alles loopt via ieders eigen aanwezigheid in de kamer
+let kamer=null,kamerStaat='zoekt',uit=null,uitnod=null,geweigerd=new Set(),duow=lees('duow','tegen'),laatstDuo=null;
+const DUOW=[['tegen','Tegen elkaar'],['team','Samenwerken']];
+opties($('duowijze'),'duow',DUOW,duow);$('duowijze').onchange=e=>{duow=e.target.value;schrijf('duow',duow);samenBij()};
+const zeg=q=>kamer?.presence(q).catch(()=>{});
+const ikBen=()=>zeg({naam:wie()?.naam||'Gast',skin:wie()?.skin||0,bezig:!!spel});
+const anderen=()=>kamer?kamer.peers().filter(p=>!p.sameTab&&p.kind==='viewer'&&tekstje(p.presence.naam)):[];
+const omschrijf=k=>k.kaarten.map(q=>`${BLAD[q].naam} (${(q==='nl'?SETS:ESETS[q]).find(z=>z[0]===(q==='nl'?k.set:k[q]))[1].toLowerCase()})`).join(', ');
+function samenBij(){const a=anderen(),n=selectie().length;
+ $('samentekst').textContent=kamerStaat==='nee'?'Samen spelen lukt nu niet.':a.length?`Jullie spelen: ${omschrijf(keuze)}. Kies iets anders bij Vliegen.`:'';
+ $('duouitleg').textContent=duow==='tegen'?'Jullie krijgen tegelijk dezelfde opdracht. Wie het eerst landt, krijgt het punt. Tien opdrachten.':'Jullie verdelen de opdrachten en proberen samen zo snel mogelijk klaar te zijn. Handig als de een meer weet dan de ander.';
+ zet('online',a.map(p=>`<div class="rij">${vliegSvg(getal(p.presence.skin)|0,40)}<span><b>${esc(tekstje(p.presence.naam))}</b><small>${p.presence.bezig===true?'is aan het vliegen':'is online'}</small></span><button type="button" data-p="${esc(p.peer)}" ${n>1&&!uit?'':'disabled'}>Uitnodigen</button></div>`).join(''));
+ const w=uit&&a.find(p=>p.peer===uit.voor);$('wacht').hidden=!uit;$('annuleer').hidden=!uit;if(uit)$('wacht').textContent=`Wachten tot ${w?tekstje(w.presence.naam):'de ander'} meedoet...`}
+$('online').onclick=e=>{const b=e.target.closest('button');if(b)nodig(b.dataset.p)};
+function nodig(peer,oud){const k=oud||{...keuring(keuze),eigen:keuze.set==='e'&&keuze.kaarten.includes('nl')?[...eigen].slice(0,90):[],w:duow};
+ if(oud)neemKeuze(k);const set=selectie();if(set.length<2)return;const rij=trek(set,k.w==='team'?Math.min(20,set.length&~1):10);
+ uit={id:Math.random().toString(36).slice(2,10),voor:peer,k,rij:rij.map(p=>p.u)};ac??=geluid?new AudioContext():null;zeg({uit,duel:null});samenBij()}
+$('annuleer').onclick=()=>{uit=null;zeg({uit:null});samenBij()};
+function neemKeuze(k){keuze={...keuze,...keuring(k)};if(k.eigen.length)eigenDuo=new Set(k.eigen)}
+let eigenDuo=null;
+function leesUit(u){ // uitnodiging van de ander nalopen
+ const k=u?.k;if(!k||!Array.isArray(k.kaarten)||!Array.isArray(u.rij)||typeof u.id!=='string')return null;
+ return{id:u.id.slice(0,12),rij:u.rij.slice(0,20).map(String),k:{...keuring(k),eigen:Array.isArray(k.eigen)?k.eigen.slice(0,90).map(String):[],w:k.w==='team'?'team':'tegen'}}}
+function kamerBij(){
+ if(!kamer)return;const a=anderen(),mij=kamer.peers().find(p=>p.sameTab);
+ if(uit){const p=a.find(p=>p.peer===uit.voor);
+  if(p?.presence.duel?.id===uit.id){const u=uit;uit=null;zeg({uit:null});duoStart(u,p,true)}
+  else if(p?.presence.nee===uit.id||!p){const nm=p?tekstje(p.presence.naam):'De ander';uit=null;zeg({uit:null});toast(vliegSvg(0,54),nm+(p?' wil nu niet':' is weg'),'Probeer het straks nog eens')}}
+ uitnod=null;if(!spel&&mij)for(const p of a){const u=p.presence.uit;if(u?.voor===mij.peer){const q=leesUit(u);if(q&&!geweigerd.has(q.id)){uitnod={...q,p};break}}}
+ const el=$('uitnodiging');if(uitnod){$('uittekst').textContent=`${tekstje(uitnod.p.presence.naam)} vraagt je mee: ${uitnod.k.w==='team'?'samenwerken':'tegen elkaar'}. ${omschrijf(uitnod.k)}.`;if(el.hidden)toon([659,784,659,784],.12)}el.hidden=!uitnod;
+ if(!$('menu').hidden&&tab==='samen')samenBij()}
+$('ja').onclick=()=>{const u=uitnod;if(!u)return;uitnod=null;$('uitnodiging').hidden=true;geweigerd.add(u.id);if(uit){uit=null;zeg({uit:null})}neemKeuze(u.k);duoStart(u,u.p,false)};
+$('nee').onclick=()=>{if(!uitnod)return;geweigerd.add(uitnod.id);zeg({nee:uitnod.id});uitnod=null;$('uitnodiging').hidden=true};
+function duoStart(u,p,host){
+ eigenDuo=u.k.eigen.length?new Set(u.k.eigen):null;const set=selectie(),alle=u.rij.map(id=>set.find(q=>q.u===id)).filter(Boolean);eigenDuo=null;if(!alle.length)return;
+ const team=u.k.w==='team',rij=team?alle.filter((_,i)=>i%2===(host?0:1)):alle;laatstDuo={peer:p.peer,k:u.k};
+ begin(set,'o',{rij,duo:{id:u.id,peer:p.peer,naam:tekstje(p.presence.naam)||'De ander',skin:(k=>k===(wie()?.skin||0)?(k===1?0:1):k)(Math.min(TOPSKIN,getal(p.presence.skin)|0)),team,host,mijn:[],hun:[],klaar:0,hunKlaar:0,totaal:alle.length,weg:0,tijd:0,x:0,y:0,r:0,h:1,ok:false}});
+ [v.x,v.y,v.r]=blad.start;v.y+=host?-130:130;vast=0;spel.fase='af';spel.t=0;$('soort').textContent='Klaar voor de start';$('doel').textContent=team?'Samen':'Tegen elkaar';$('hint').hidden=false;zendDuo(true)}
+let zond=0;
+function zendDuo(nu){const d=spel?.duo;if(!d)return;const t=performance.now();if(nu)zeg({duel:{id:d.id,l:d.mijn,n:d.klaar}});if(nu||t-zond>70){zond=t;zeg({pos:[Math.round(v.x),Math.round(v.y),+v.r.toFixed(2),Math.round(v.s),+v.h.toFixed(2),WERELDEN.indexOf(blad.w.key)]})}}
+const LAAT=99999,wint=(d,i)=>{const a=d.mijn[i]??LAAT,b=d.hun[i]??LAAT;return Math.min(a,b)>=LAAT?0:a<b||a===b&&d.host?1:-1};
+const duoPunten=d=>{let a=0,b=0;for(let i=0;i<d.totaal;i++){const w=wint(d,i);if(w>0)a++;else if(w<0)b++}return[a,b]};
+function duoBij(){const d=spel?.duo,e=$('duostand');e.hidden=!d;if(!d)return;const [a,b]=duoPunten(d);const h=d.team?`<span>Samen ${d.klaar+d.hunKlaar} van ${d.totaal}</span><span>${Math.floor(d.tijd)} s</span>`:`<span>Jij ${a}</span><span>${esc(d.naam)} ${b}</span>`;if(e._h!==h){e._h=h;e.innerHTML=h}}
+function duoStap(dt){ // geeft true als het spel stilstaat
+ const s=spel,d=s.duo,p=kamer?.peers().find(q=>q.peer===d.peer),q=p?.presence.duel;
+ if(q?.id===d.id){d.weg=0;if(Array.isArray(q.l))d.hun=q.l.slice(0,20).map(x=>Number.isFinite(x)&&x>=0?x:undefined);d.hunKlaar=Math.min(20,getal(q.n));
+  const c=p.presence.pos;if(Array.isArray(c)&&c.length===6&&c.every(Number.isFinite)){if(c[5]!==WERELDEN.indexOf(blad.w.key))d.ok=false;else{if(!d.ok){[d.x,d.y,d.r]=c;d.ok=true}
+   if(d.c!==c){d.c=c;d.oud=0}d.oud=Math.min(.4,d.oud+dt);const m=Math.min(1,dt*9),gx=c[0]+Math.cos(c[2])*c[3]*KM*d.oud*(c[4]>.9?1:0),gy=c[1]+Math.sin(c[2])*c[3]*KM*d.oud*(c[4]>.9?1:0);
+   d.x+=(gx-d.x)*m;d.y+=(gy-d.y)*m;d.r+=Math.atan2(Math.sin(c[2]-d.r),Math.cos(c[2]-d.r))*m;d.h=c[4]}}}
+ else if((d.weg+=dtEcht)>7){einde(true);return true}
+ zendDuo();duoBij();
+ if(s.fase==='af'){s.t+=dtEcht;if(s.t>=3){toon([784],.25);vraag(true)}return true}
+ d.tijd+=dtEcht;const i=s.i;
+ if(d.team){if(d.wacht&&d.klaar+d.hunKlaar>=d.totaal){einde();return true}return false}
+ if(s.fase==='wacht'){s.t+=dt;if(s.t>2&&(d.hun[i]!==undefined||d.mijn[i]<LAAT||s.t>8))vraag();return !spel}
+ if(s.fase==='vlieg'){
+  if(d.hun[i]!==undefined&&d.hun[i]<LAAT&&d.mijn[i]===undefined){const o=s.rij[i];s.bekend.add(o.u);foutBij(o);reeks=0;s.fase='wacht';s.t=0;toon([330,262],.14);meld(`${d.naam} was het eerst: ${naam(o)}.`)}
+  else if(s.duur>45&&d.mijn[i]===undefined){d.mijn[i]=LAAT;zendDuo(true);const o=s.rij[i];s.bekend.add(o.u);foutBij(o);s.fase='wacht';s.t=0;meld(`Tijd om. Het was ${naam(o)}, meer naar het ${richting(v,plek(o))}.`)}}
+ return false}
+async function startKamer(){const k=await window.claude?.use?.('room');if(!k){kamerStaat='nee';if(tab==='samen')samenBij();return}
+ kamer=k;kamerStaat='ja';k.onPeers(kamerBij,()=>{kamer=null;kamerStaat='nee';uit=null;$('uitnodiging').hidden=true;if(tab==='samen')samenBij()});ikBen()}
+
+// ---------- menu
+const vink=k=>`<label><input type="checkbox" name="kaart" id="kaart-${k}" value="${k}"><span>${BLAD[k].naam}</span></label>`;
+$('kaarten').innerHTML=Object.keys(BLAD).filter(k=>!'e1e7'.includes(k)).map(vink).join('');$('bladen').innerHTML=['e1','e7'].map(vink).join('');
+$('fsets').innerHTML=Object.keys(ESETS).map(k=>`<fieldset id="f-${k}"><legend id="k-${k}"></legend><div class="keus" id="sets-${k}"></div></fieldset>`).join('');for(const k in ESETS)opties($('sets-'+k),k,ESETS[k],keuze[k]);
+opties($('sets'),'set',SETS,keuze.set);$('ster').checked=keuze.ster;opties($('wijzen'),'wijze',WIJZE,keuze.wijze);
+$('prv').innerHTML='<option value="-1">Heel Nederland</option>'+NL.vlak.map(p=>`<option value="${p.i}">${p.n}</option>`).join('');$('prv').value=keuze.prv;
+const alfa=[...pl].sort((a,b)=>a.n.localeCompare(b.n,'nl'));
+$('lijst').innerHTML=alfa.map((p,i)=>`<label><input type="checkbox" id="p${i}" value="${p.n}" ${eigen.has(p.n)?'checked':''}><span>${p.n}</span></label>`).join('');
+$('zoek').oninput=e=>{const q=e.target.value.trim().toLowerCase();for(const l of $('lijst').children)l.hidden=!l.textContent.toLowerCase().includes(q)};
+const metPrv=s=>s==='g'||s==='k'||s==='a';
+const nlKeuze=()=>{const {set,prv}=keuze;
+ if(set==='p')return NL.vlak;if(set==='e')return pl.filter(p=>(eigenDuo||eigen).has(p.n));if(set==='h')return pl.filter(p=>p.l===0);
+ return pl.filter(p=>(set==='a'||(set==='g'?p.l<2:p.l===2))&&(prv==='-1'||p.in.i===+prv))};
+const selectie=()=>uniek(keuze.kaarten.flatMap(k=>{if(k==='nl')return nlKeuze();const b=BLAD[k],e=keuze[k];
+ return[...(e==='l'||e==='x'?b.l:e==='g'?b.l.filter(p=>BEKEND[k].has(p.n)):[]),...(e==='s'||e==='x'?b.s:[]),...(e==='w'||e==='x'?b.m:[])].filter(p=>keuze.ster||!p.ster)}));
+const sleutel=()=>keuze.kaarten.map(k=>k==='nl'?keuze.set+(metPrv(keuze.set)?keuze.prv:''):k+keuze[k]+(k==='e7'&&!keuze.ster?'-':'')).join('+');
+const metEigen=()=>keuze.kaarten.includes('nl')&&keuze.set==='e';
+// per wereld bij elkaar, zodat je zo min mogelijk van kaart wisselt
+const groepeer=a=>[...WERELDEN].flatMap(w=>a.filter(p=>p.u[0]===w));
+function trek(set,max){ // van elke wereld ongeveer evenveel
+ const g=[...WERELDEN].map(w=>hussel(set.filter(p=>p.u[0]===w))).filter(q=>q.length),n=g.map(()=>0);let over=Math.min(max,set.length);
+ while(over>0)for(const i of hussel(g.map((_,i)=>i)))if(over>0&&n[i]<g[i].length){n[i]++;over--}
+ return g.flatMap((q,i)=>q.slice(0,n[i]))}
+function zetBlad(b){if(blad===b)return;blad=b;K=b.w.K;prov=b.w.vlak;actief=new Set(b.l.map(p=>p.id));[v.x,v.y,v.r]=b.start;vast=0;if(buffer)buffer.ok=false;miniB=null}
+function namenBij(){spel.namen=spel.wijze==='v'||(spel.wijze==='o'&&!spel.set.some(p=>p.t==='vlak'&&bladVan(p,spel.kaarten)===blad))}
+function overstap(b){zetBlad(b);if(b.w===EU){const q=EU.vlak.find(p=>p.n==='Nederland');v.x=q.x;v.y=q.y}namenBij();toast(vliegSvg(wie()?.skin||0,54),b.w===NL?'Terug naar Nederland!':b.naam==='Hele wereld'?'Nu de hele wereld!':`Op naar ${b.naam}!`,'Je vliegt verder op een andere kaart',true)}
+const volgendBlad=()=>{const a=bladenVan(spel.kaarten);return a[(a.indexOf(blad)+1)%a.length]};
+function wisselBij(){const e=$('wissel');e.hidden=!(spel?.wijze==='v'&&bladenVan(spel.kaarten).length>1);if(!e.hidden)e.textContent='Naar '+(volgendBlad().naam==='Hele wereld'?'de hele wereld':volgendBlad().naam)}
+$('wissel').onclick=()=>{if(!spel)return;overstap(volgendBlad());wisselBij()};
+function menuBij(){
+ const ks=keuze.kaarten,nl=ks.includes('nl'),een=ks.length===1;zetBlad(bladenVan(ks)[0]);
+ for(const k in BLAD){$('kaart-'+k).checked=ks.includes(k);$('f-'+k).hidden=!ks.includes(k);$('k-'+k).textContent=een?'Wat wil je oefenen?':BLAD[k].naam}
+ $('prvblok').hidden=!nl||!metPrv(keuze.set);$('eigen').hidden=!metEigen();$('sterblok').hidden=!ks.includes('e7');
+ const n=selectie().length;$('start').disabled=!n;$('start').textContent=n?'Opstijgen':'Kies eerst plaatsen';
+ const r=keuze.wijze==='t'&&!metEigen()&&(wie()?.b||record)[sleutel()];$('record').hidden=!r;if(r)$('record').textContent=`Je record in deze tijdrace: ${r} punten.`;
+ schrijf('keuze',keuze);schrijf('eigen',[...eigen]);for(const q of['set',...Object.keys(ESETS)])$(q+'-'+keuze[q]).checked=true;$('prv').value=keuze.prv;$('ster').checked=keuze.ster;tabBij()}
+$('vorm').onchange=e=>{const t=e.target;if(t.name==='kaart'){const a=Object.keys(BLAD).filter(k=>$('kaart-'+k).checked);if(a.length)keuze.kaarten=a}else if(t.name==='set'||ESETS[t.name])keuze[t.name]=t.value;else if(t.name==='wijze')keuze.wijze=t.value;else if(t.id==='prv')keuze.prv=t.value;else if(t.id==='ster')keuze.ster=t.checked;else if(t.type==='checkbox')t.checked?eigen.add(t.value):eigen.delete(t.value);menuBij()};
+$('vorm').onsubmit=e=>{e.preventDefault();const s=selectie();if(s.length)begin(s,keuze.wijze)};
+
+// ---------- spel
+const v={x:3050,y:3300,r:-.6,s:22,h:1,bank:0,spoor:0};
+let miniB=null,W=0,H=0,dpr=1,sch=.3,cam={x:v.x,y:v.y},stuur=null,toets={},buffer=null,vast=0,laatste=0;
+const wolk=Array.from({length:16},(_,i)=>({x:(i*2399)%8600-600,y:(i*1733)%8200-400,s:.7+(i*37%10)/12}));
+const hussel=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function begin(set,wijze,start){
+ const vrij=wijze==='v',max=wijze==='t'?10:20,rij=start?.rij?groepeer(start.rij):vrij?[]:trek(set,max);
+ spel={set,wijze,kaarten:[...keuze.kaarten],i:0,punten:0,goed:0,fout:[],bekend:new Set(),pog:0,hint:0,tijd:0,duur:0,xp:0,km:0,fase:'vlieg',sleutel:metEigen()?'e':sleutel(),...(start||{}),rij};
+ zetBlad(rij[spel.i]?bladVan(rij[spel.i],spel.kaarten):bladenVan(spel.kaarten)[0]);wisselBij();
+ // namen van provincies of landen helpen, behalve als juist die gevraagd worden
+ namenBij();
+ $('menu').hidden=$('eind').hidden=$('uitnodiging').hidden=true;$('hud').hidden=false;duoBij();ikBen();camR=blad.start[2];camBij();$('hint').hidden=$('land').hidden=vrij;document.activeElement?.blur();
+ if(!start)[v.x,v.y,v.r]=blad.start;
+ if(vrij){$('soort').textContent='Je vliegt boven';$('doel').textContent='';$('melding').hidden=true;stand()}else vraag(true)}
+function vraag(blijf){
+ if(!blijf){spel.i++;spel.pog=spel.hint=0;spel.tijd=0}
+ spel.duur=0;
+ if(spel.i>=spel.rij.length){const d=spel.duo;if(d?.team&&d.klaar+d.hunKlaar<d.totaal){if(!d.wacht){d.wacht=true;spel.fase='vlieg';$('soort').textContent='Jij bent klaar';$('doel').textContent='Wacht op '+d.naam;$('melding').hidden=true}return}return einde()}
+ const d=spel.rij[spel.i];if(bladVan(d,spel.kaarten)!==blad)overstap(bladVan(d,spel.kaarten));spel.fase='vlieg';$('doel').textContent=d.n;$('soort').textContent=('Vlieg naar '+d.soort).trim();
+ $('melding').hidden=true;stand()}
+function stand(){if(spel.wijze==='v'){$('tel').textContent=$('klok').textContent='';return}
+ $('tel').textContent=`${Math.min(spel.i+1,spel.rij.length)}/${spel.rij.length}`+(spel.wijze==='t'?` · ${spel.punten} p`:'')+(reeks>2?` · ${reeks} op rij`:'');$('klok').textContent=spel.wijze==='t'?Math.ceil(Math.max(0,30-spel.tijd))+' s':''}
+function meld(t,goed){const m=$('melding');m.textContent=t[0].toUpperCase()+t.slice(1);m.className=goed?'goed':'';m.hidden=false}
+const afst=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)/KM,echt=(a,b)=>{const k=afst(a,b)*blad.w.f;return blad.w.f>10?Math.round(k/10)*10:Math.round(k)};
+const wind=['oosten','zuidoosten','zuiden','zuidwesten','westen','noordwesten','noorden','noordoosten'];
+const richting=(a,b)=>wind[(Math.round(Math.atan2(b.y-a.y,b.x-a.x)/(Math.PI/4))+8)%8];
+const MV=new Set(["Verenigde Staten","Filipijnen","Verenigde Arabische Emiraten","Malediven","Seychellen","Comoren","Bahama's","Salomonseilanden","Marshalleilanden","Falklandeilanden","Palestijnse gebieden","Karpaten","Alpen","Pyreneeën","Apennijnen","Appalachen","Rocky Mountains","Drakensbergen","Grote Meren","Zuidelijke Alpen"]),DE=new Set(['Democratische Republiek Congo','Centraal-Afrikaanse Republiek','Dominicaanse Republiek','Westelijke Sahara']),HET=new Set(['Verenigd Koninkrijk','Atlasgebergte','Hoogland van Ethiopië','Groot Australisch Scheidingsgebergte','Caribisch Nederland']);
+const naam=p=>(p.t==='punt'?'':HET.has(p.n)||p.s==='meer'&&!MV.has(p.n)?'het ':MV.has(p.n)||DE.has(p.n)||p.t==='lijn'||p.t==='zone'?'de ':'')+p.n;
+const ligt=p=>p.t!=='punt'&&MV.has(p.n)?'liggen':'ligt',lag=p=>p.t!=='punt'&&MV.has(p.n)?'lagen':'lag';
+const dichtst=p=>{let b=null,d=1e9;for(const [x,y] of p.pts){const q=Math.hypot(x-v.x,y-v.y);if(q<d){d=q;b={x,y}}}return b};
+const plek=p=>p.t==='lijn'?dichtst(p):p; // punt waar de pijl en de afstand naar wijzen
+const binnen=(p,dx=0,dy=0)=>{cx.save();cx.setTransform(1,0,0,1,0,0);const r=cx.isPointInPath(p.pad,v.x+dx,v.y+dy,'evenodd');cx.restore();return r};
+const naast=(a,m)=>{let b=null,d=m;for(const p of a){const q=afst(plek(p),v);if(q<d){d=q;b=p}}return b};
+function onder(){if(!spel)return null;const d=spel.rij[spel.i];if(!d)return null;
+ if(d.t==='vlak'){ // piepkleine landen hebben een cirkel; boven een meer of vlak voor de kust telt het land ernaast
+  const ex=prov.filter(p=>p.d&&binnen(p)),q=p=>Math.hypot(p.x-v.x,p.y-v.y),mi=prov.filter(p=>p.mini&&actief.has(p.id)&&q(p)<75).sort((a,b)=>q(a)-q(b));
+  if(ex.some(p=>p.u===d.u)||mi[0]?.u===d.u||mi.some(p=>p.u===d.u&&q(p)<35))return d;
+  if(mi[0]&&q(mi[0])<30)return mi[0];if(ex[0]||mi[0])return ex[0]||mi[0];
+  for(const [a,b] of[[40,0],[-40,0],[0,40],[0,-40],[60,60],[-60,60],[60,-60],[-60,-60]]){const l=prov.filter(p=>p.d&&binnen(p,a,b));if(l.length)return l.find(p=>p.u===d.u)||l[0]}return null}
+ if(d.t==='punt')return naast(spel.set.filter(p=>p.t==='punt'&&p.u[0]===d.u[0]),9);
+ if(d.t==='lijn')return naast(blad.m.filter(p=>p.t==='lijn'),7);
+ const l=blad.m.filter(p=>p.t==='zone'&&p.s===d.s),r0=d.s==='meer'?[[0,0],[45,0],[-45,0],[0,45],[0,-45]]:[[0,0]];for(const [a,b] of r0){const z=l.filter(p=>binnen(p,a,b));if(z.length)return z.find(p=>p.u===d.u)||z[0]}return null}
+const NIETS={'de provincie':'Hier kun je niet landen: dit is geen Nederlandse provincie.','het land':'Hier ligt geen land. Vlieg verder.','de rivier':'Hier stroomt geen rivier van deze kaart. Volg een blauwe lijn.','de zee':'Dit is niet de gevraagde zee.','het gebergte':'Hier ligt geen gebergte van deze kaart.','de woestijn':'Hier ligt geen woestijn van deze kaart. Zoek de zandkleurige stippen.','het meer':'Dit is niet het gevraagde meer.','de oceaan':'Dit is niet de gevraagde oceaan.','het werelddeel':'Dit is water. Vlieg naar land.'};
+const zelfde=(a,b)=>a.u===b.u;
+function landen(){
+ if(!spel||spel.fase!=='vlieg'||spel.wijze==='v'||!spel.rij[spel.i])return;const o=onder(),doel=spel.rij[spel.i];
+ if(!o)return meld(NIETS[doel.soort]||'Hier is geen landingsplek. Vlieg naar een stip.');
+ spel.fase='land';spel.op=o;spel.t=0;spel.van={x:v.x,y:v.y};spel.bekend.add(o.u);
+ if(zelfde(o,doel)){const p=spel.wijze==='t'?Math.max(10,Math.round((100+Math.max(0,30-spel.tijd)*5)/(1+spel.pog+spel.hint*.5))):0;spel.punten+=p;
+  const eerste=!spel.pog&&!spel.hint,d=spel.duo;if(eerste)spel.goed++;else foutBij(doel);
+  if(d){if(d.team)d.klaar++;else d.mijn[spel.i]=Math.round(spel.duur*1000);zendDuo(true)}
+  beloon(doel,eerste,p);
+  spel.ok=true;meld(`Goed geland ${o.t==='lijn'||['zee','meer','oceaan'].includes(o.s)?'op':'in'} ${naam(o)}!`+(p?` +${p} punten`:''),true)}
+ else{spel.pog++;spel.ok=false;foutBij(doel);reeks=0;tril(180);toon([294,233],.15);
+  if(spel.pog>=3&&!(spel.duo&&!spel.duo.team&&spel.duur<20))spel.hint=2;
+  const van=o.t==='punt'?o:v,q=plek(doel);
+  meld(`Dit is ${naam(o)}. `+(doel.t==='punt'?`${doel.n} ligt ${echt(van,q)} km naar het ${richting(van,q)}.`:`${naam(doel).replace(/^./,c=>c.toUpperCase())} ${ligt(doel)} meer naar het ${richting(van,q)}.`))}
+ stand()}
+const foutBij=p=>{if(!spel.fout.some(q=>zelfde(p,q)))spel.fout.push(p)};
+function hint(){if(!spel||spel.fase!=='vlieg'||spel.wijze==='v'||!spel.rij[spel.i])return;const d=spel.rij[spel.i];if(spel.duo&&!spel.duo.team&&spel.hint===1&&spel.duur<20)return meld('In een duel wijst de pijl pas na 20 seconden de weg.');spel.hint=Math.min(2,spel.hint+1);foutBij(d);
+ if(spel.hint===1)meld((TIP[d.n]||(d.t==='vlak'?`De hoofdstad is ${blad.w===NL?pl.find(p=>p.l===0&&p.in===d).n:K.cap?.[d.n]||'onbekend'}.`:`${d.n} ligt in ${naam(d.in)}.`))+' Nog een hint? Dan wijst de pijl de weg.');
+ else meld('Volg de gele pijl.')}
+function einde(weg){
+ const s=spel,d=s.duo,race=s.wijze==='t',hele=!weg&&s.rij.length>0;$('duostand').hidden=true;
+ if(hele)tel(p=>{plus(p,'rond');if(race)top(p,'race',s.punten);if(s.goed===s.rij.length&&s.rij.length>=10&&!d)plus(p,'foutloos');if(s.herhaal&&s.goed===s.rij.length)plus(p,'door')});
+ $('kop').textContent='Geland!';$('cijfer').textContent=race?`${s.punten} punten`:`${s.goed} van ${s.rij.length}`;
+ let t=race?`${s.goed} van ${s.rij.length} in één keer goed.`:'in één keer goed, zonder hint.';
+ if(d){const [a,b]=duoPunten(d);
+  if(weg){$('kop').textContent=`${d.naam} is gestopt`;$('cijfer').textContent=d.team?`${d.klaar+d.hunKlaar} van ${d.totaal}`:`${a} - ${b}`;t='De verbinding met het andere apparaat is weg. Je punten zijn bewaard.'}
+  else{const bonus=d.team||a>b?30:a===b?15:0;tel(p=>{plus(p,'duo');if(!d.team&&a>b)plus(p,'duel');if(bonus)xpBij(p,bonus)});s.xp+=bonus;
+   $('kop').textContent=d.team?'Samen gelukt!':a>b?'Jij wint!':a<b?`${d.naam} wint!`:'Gelijkspel!';$('cijfer').textContent=d.team?`${Math.round(d.tijd)} seconden`:`${a} - ${b}`;
+   t=d.team?`Jij en ${d.naam} vonden samen alle ${d.totaal} plekken.`:`Jij tegen ${d.naam}.`+(a<b?' Volgende keer beter!':'')}}
+ const oud=wie()?.b||record;
+ if(race&&s.sleutel!=='e'&&!s.herhaal&&s.punten>(oud[s.sleutel]||0)){oud[s.sleutel]=s.punten;schrijf('record',record);bewaar();t+=' Dat is een nieuw record!'}
+ const p=wie();$('winst').hidden=!s.xp;$('winst').textContent=p?`+${Math.round(s.xp)} punten voor ${p.naam}. Totaal ${p.xp}.`:`Je haalde ${Math.round(s.xp)} punten. Kies in het menu een speler om ze voortaan te bewaren.`;
+ $('revanche').hidden=!d||weg;spel=null;$('hud').hidden=true;$('eind').hidden=false;zeg({duel:d?{id:d.id,l:d.mijn,n:d.klaar}:null,pos:null});ikBen();setTimeout(kamerBij,50);
+ $('uitleg').textContent=t;$('foutblok').hidden=!s.fout.length;$('fouten').innerHTML=s.fout.map(p=>`<li>${p.n}${p.soort?` (${p.soort.split(' ')[1]})`:''}</li>`).join('');
+ $('opnieuw').onclick=()=>{begin(s.set,'o',{rij:hussel(s.fout),herhaal:true})}}
+const naarMenu=()=>{if(spel){zeg({duel:null,pos:null})}$('duostand').hidden=true;spel=null;ikBen();setTimeout(kamerBij,50);$('hud').hidden=$('eind').hidden=true;$('menu').hidden=false;menuBij()};
+$('revanche').onclick=()=>{const l=laatstDuo;if(!l)return;naarMenu();toonTab('samen');if(anderen().some(p=>p.peer===l.peer))nodig(l.peer,l.k)};
+$('stop').onclick=$('terug').onclick=naarMenu;
+
+// ---------- besturing
+const telF=()=>document.body.classList.contains('tel'),stick=$('stick'),knop=stick.firstElementChild;
+if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('tel');
+const thuis=()=>H<480?[84,H-82]:[88,H-92];let sx=0,sy=0,duim=null;
+const stickNaar=(x,y,dx=0,dy=0)=>{stick.style.left=x+'px';stick.style.top=y+'px';knop.style.transform=`translate(${dx}px,${dy}px)`};
+function stickThuis(){duim=null;[sx,sy]=thuis();stickNaar(sx,sy)}
+const punt=e=>stuur={x:e.clientX,y:e.clientY};
+function trekStick(e){const dx=e.clientX-sx,dy=e.clientY-sy,d=Math.hypot(dx,dy),k=Math.min(1,52/(d||1));stickNaar(sx,sy,dx*k,dy*k);stuur={j:1,x:dx*k/52,y:dy*k/52}}
+cv.onpointerdown=e=>{try{cv.setPointerCapture(e.pointerId)}catch{}
+ if(e.pointerType==='touch'){if(!telF()){document.body.classList.add('tel');camBij()}if(duim!==null||!spel)return;duim=e.pointerId;[sx,sy]=thuis();
+  if(Math.hypot(e.clientX-sx,e.clientY-sy)>80){sx=Math.max(64,Math.min(W-64,e.clientX));sy=Math.max(64,Math.min(H-64,e.clientY))}trekStick(e)}
+ else punt(e)};
+cv.onpointermove=e=>{if(e.pointerType==='touch'){if(e.pointerId===duim)trekStick(e)}else if(stuur)punt(e)};
+cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerType==='touch'){if(e.pointerId!==duim)return;stickThuis()}stuur=null};
+// met twee vingers tegelijk komt er geen klik, dus knoppen reageren op de aanraking zelf
+const tik=(id,f)=>{let t=0;$(id).onpointerdown=e=>{if(e.pointerType==='touch'){t=performance.now();f()}};$(id).onclick=()=>{if(performance.now()-t>800)f()}};
+tik('land',landen);tik('hint',hint);
+const tril=p=>{try{navigator.vibrate?.(p)}catch{}};
+addEventListener('contextmenu',e=>{if(e.target.closest('#hud')||e.target===cv)e.preventDefault()});
+addEventListener('keydown',e=>{if(!spel)return;const k=e.key.toLowerCase();
+ if(k===' '||k==='enter'){if(e.target.tagName==='BUTTON'&&k==='enter')return;e.preventDefault();if(!e.repeat)landen()}
+ else if(k==='h')hint();else if(k==='c')$('camknop').click();else if(k==='escape')naarMenu();
+ else if(/^arrow/.test(k)||'wasd'.includes(k)){e.preventDefault();toets[k]=1}});
+addEventListener('keyup',e=>{const k=e.key.toLowerCase();delete toets[k];if(k===' '&&spel)e.preventDefault()});
+addEventListener('blur',()=>{toets={};stuur=null});
+
+let kmOud=0,dtEcht=0;function kmBij(k){const p=wie();if(!p)return;kmOud+=k;if(kmOud>4000||blad.w===NL&&kmOud>1000){const x=Math.round(kmOud);kmOud=0;tel(p=>{p.n.km=(p.n.km||0)+x})}}
+function stap(dt){
+ if(spel?.duo&&duoStap(dt))return;
+ if(spel){spel.duur+=dtEcht;spel.km+=v.s*dt*blad.w.f;if(spel.km>500){const k=spel.km;spel.km=0;kmBij(k)}}
+ if(spel&&spel.fase==='land'){
+  spel.t+=dt;const q=Math.min(1,spel.t/.7),e=q*q*(3-2*q);
+  if(spel.op.t==='punt'){v.x=spel.van.x+(spel.op.x-spel.van.x)*e;v.y=spel.van.y+(spel.op.y-spel.van.y)*e}
+  v.h=1-e*.85;v.bank*=.9;
+  if(spel.t>(spel.ok?1.7:1.3)){spel.fase='vlieg';if(spel.ok)vraag()}
+  return}
+ v.h+=(1-v.h)*Math.min(1,dt*3);
+ let draai=0,snel=telF()?21:27;const T=toets;
+ if(!spel){draai=.16;snel=14}
+ else{
+  if(T.arrowleft||T.a)draai=-2.3;if(T.arrowright||T.d)draai=2.3;if(T.arrowup||T.w)snel=44;if(T.arrowdown||T.s)snel=11;
+  if(stuur?.j){const l=Math.hypot(stuur.x,stuur.y);if(drie()){draai=Math.abs(stuur.x)<.1?0:stuur.x*Math.sqrt(Math.abs(stuur.x))*1.9;snel=Math.max(3,Math.min(44,23-stuur.y*23))}
+   else if(l>.18){let a=Math.atan2(stuur.y,stuur.x)-v.r;a=Math.atan2(Math.sin(a),Math.cos(a));draai=Math.max(-4,Math.min(4,a*5));snel=6+38*l*l}else snel=6}
+  else if(drie()){draai*=.62;if(stuur){const q=(stuur.x-W/2)/(W/2),y=stuur.y/H;draai=Math.abs(q)<.05?0:Math.sign(q)*(Math.abs(q)-.05)*2.1;snel=Math.max(3,Math.min(44,44-(y-.25)*95))}}
+  else if(stuur){const dx=stuur.x-W/2-(v.x-cam.x)*sch,dy=stuur.y-H/2-(v.y-cam.y)*sch,d=Math.hypot(dx,dy);
+   let a=Math.atan2(dy,dx)-v.r;a=Math.atan2(Math.sin(a),Math.cos(a));draai=d<14?0:Math.max(-4,Math.min(4,a*5));snel=Math.max(d<14?2:8,Math.min(44,d*.2))}
+  if(spel.wijze==='t'){spel.tijd+=dt;stand();if(spel.tijd>=30){const d=spel.rij[spel.i];foutBij(d);spel.i++;spel.pog=spel.hint=spel.tijd=0;
+    const tk=`Tijd om. ${naam(d).replace(/^./,c=>c.toUpperCase())} ${lag(d)} ${d.t==='punt'?echt(v,d)+' km ':''}naar het ${richting(v,plek(d))}.`;spel.bekend.add(d.u);if(spel.i>=spel.rij.length)return einde();vraag(true);meld(tk)}}}
+ v.s+=(snel-v.s)*Math.min(1,dt*4);v.r+=draai*dt;v.bank+=(draai/4-v.bank)*Math.min(1,dt*6);
+ v.x+=Math.cos(v.r)*v.s*KM*dt;v.y+=Math.sin(v.r)*v.s*KM*dt;
+ if(v.x<150||v.x>K.w-150||v.y<150||v.y>K.h-150){v.x=Math.max(150,Math.min(K.w-150,v.x));v.y=Math.max(150,Math.min(K.h-150,v.y));let a=Math.atan2(K.h/2-v.y,K.w/2-v.x)-v.r;a=Math.atan2(Math.sin(a),Math.cos(a));v.r+=a*Math.min(1,dt*4)}}
+
+// ---------- tekenen
+function kaart(c,s,bergen=true){ // c staat al in kaartcoördinaten
+ const {w}=blad,aan=prov.filter(p=>actief.has(p.id)),uit=prov.filter(p=>!actief.has(p.id));
+ c.lineJoin=c.lineCap='round';c.strokeStyle='#8fc7e2';c.lineWidth=14/s;for(const p of prov)c.stroke(p.pad);if(w.buiten)c.stroke(w.buiten);
+ c.fillStyle='#d8d2bd';if(w.buiten)c.fill(w.buiten,'evenodd');
+ c.strokeStyle='#1f6a98';c.lineWidth=2.4/s;for(const p of prov)c.stroke(p.pad);
+ for(const p of uit){c.fillStyle='#d8d2bd';c.fill(p.pad,'evenodd')}
+ c.strokeStyle='#a9a18a';c.lineWidth=1.2/s;for(const p of uit)c.stroke(p.pad);
+ for(const p of aan){c.fillStyle=p.kleur;c.fill(p.pad,'evenodd')}
+ c.strokeStyle=w===NL?'#fffb':'#fff';c.lineWidth=(w===NL?1.4:1.8)/s;for(const p of aan)c.stroke(p.pad);
+ if(bergen)for(const p of blad.m)if(p.s==='woestijn'){c.fillStyle='#e3b56b59';c.fill(p.pad);c.fillStyle='#a87a3a';for(const [x,y] of p.t2||[])for(const [a,b] of[[-9,4],[0,-5],[9,4]]){c.beginPath();c.arc(x+a/s,y+b/s,2/s,0,7);c.fill()}}
+ for(const p of aan)if(p.mini){c.beginPath();c.arc(p.x,p.y,10/s,0,7);c.fillStyle=p.kleur;c.fill();c.lineWidth=5/s;c.strokeStyle='#fff';c.stroke();c.lineWidth=1.6/s;c.strokeStyle='#10243b';c.beginPath();c.arc(p.x,p.y,12.5/s,0,7);c.stroke()}
+ for(const p of blad.m)if(p.t==='lijn'){c.strokeStyle='#1f6fae';c.lineWidth=3.6/s;c.stroke(p.pad)}
+ if(bergen)for(const p of blad.m)if(p.s==='berg')for(const [x,y] of p.t2||[]){const b=11/s,h=15/s;
+  c.fillStyle='#8a5a3c';c.beginPath();c.moveTo(x-b,y+h/2);c.lineTo(x,y-h/2);c.lineTo(x+b,y+h/2);c.fill();
+  c.fillStyle='#5f3a26';c.beginPath();c.moveTo(x,y-h/2);c.lineTo(x+b,y+h/2);c.lineTo(x+b*.1,y+h/2);c.fill()}}
+function ververs(){ // kaartuitsnede vooraf tekenen, ruimer dan het scherm
+ const m=1.5,bw=Math.ceil(W*m*dpr),bh=Math.ceil(H*m*dpr);
+ buffer??=document.createElement('canvas');if(buffer.width!==bw||buffer.height!==bh){buffer.width=bw;buffer.height=bh}
+ const c=buffer.getContext('2d'),s=sch*dpr;c.setTransform(1,0,0,1,0,0);c.fillStyle='#2f86b8';c.fillRect(0,0,bw,bh);
+ buffer.cx=cam.x;buffer.cy=cam.y;c.setTransform(s,0,0,s,bw/2-cam.x*s,bh/2-cam.y*s);kaart(c,sch);buffer.ok=true}
+function tekst(t,x,y,maat,vul,rand,dik=900){cx.font=`${dik} ${maat}px Overpass,"Trebuchet MS",sans-serif`;cx.textAlign='center';cx.lineJoin='round';if(rand){cx.strokeStyle=rand;cx.lineWidth=5;cx.strokeText(t,x,y)}cx.fillStyle=vul;cx.fillText(t,x,y)}
+let bezet=[];
+function tekstVrij(t,x,y,maat,...q){const b=t.length*maat*.3+3;if(bezet.some(o=>Math.abs(o[0]-x)<o[2]+b&&Math.abs(o[1]-y)<maat*1.05))return;bezet.push([x,y,b]);tekst(t,x,y,maat,...q)}
+function vliegtuig(x,y,r,z,schaduw,t,sk=0,bank=v.bank){
+ const S=SKIN[sk]||SKIN[0];cx.save();cx.translate(x,y);cx.rotate(r+Math.PI/2);z*=S.z;cx.scale(z*(1-Math.abs(bank)*.22),z);
+ if(schaduw){cx.fillStyle='#0b2a4455';cx.beginPath();const a=new Path2D();for(const q of S.pad)a.addPath(q[1]);cx.fill(a,'nonzero');cx.restore();return}
+ for(const [a,b] of S.vlam||[]){const l=rust?12:11+Math.sin(t*43+a)*3;cx.fillStyle='#ff8a1f';cx.beginPath();cx.moveTo(a-1.5,b);cx.lineTo(a,b+l);cx.lineTo(a+1.5,b);cx.fill();cx.fillStyle='#fff2b0';cx.beginPath();cx.moveTo(a-.8,b);cx.lineTo(a,b+l*.55);cx.lineTo(a+.8,b);cx.fill()}
+ cx.lineJoin='round';cx.strokeStyle='#10243b';cx.lineWidth=2;for(const q of S.pad)cx.stroke(q[1]);
+ for(const [k,p] of S.pad){cx.fillStyle=k;cx.fill(p)}
+ for(const [a,b,w] of S.prop||[]){const f=rust?1:Math.abs(Math.cos(t*31+a))*.7+.3;cx.fillStyle='#10243b99';cx.beginPath();cx.roundRect(a-w*f,b-1.3,w*2*f,2.6,1.3);cx.fill();cx.fillStyle='#10243b';cx.beginPath();cx.arc(a,b,2,0,7);cx.fill()}
+ cx.restore()}
+function vrijBij(){const b=naast(blad.s,4)||prov.find(p=>p.mini&&actief.has(p.id)&&Math.hypot(p.x-v.x,p.y-v.y)<30)||prov.find(p=>p.d&&binnen(p))||blad.m.find(p=>['zee','meer','oceaan'].includes(p.s)&&binnen(p)),t=b?b.n:'Water';if($('doel').textContent!==t)$('doel').textContent=t;if(b&&!wie()?.z[b.u])tel(p=>{p.z[b.u]=1})}
+function effecten(px,py){
+ for(let i=snippers.length;i--;){const q=snippers[i];q.t+=.016;if(q.t>1.3){snippers.splice(i,1);continue}q.x+=q.vx*.016;q.y+=q.vy*.016;q.vy+=6;cx.save();cx.translate(px+q.x,py+q.y);cx.rotate(q.r+q.t*7);cx.globalAlpha=Math.min(1,(1.3-q.t)*2);cx.fillStyle=q.k;cx.fillRect(-5,-3,10,6);cx.restore()}
+ if(spel?.fase==='af'){const n=3-Math.floor(spel.t);tekst(String(n),W/2,H/2-70,120,'#fff','#d9291c');if(spel.tik!==n){spel.tik=n;toon([523],.12)}}}
+
+// ---------- camera achter het vliegtuig en in de cockpit: de kaart ligt als vlak onder je
+const CAMS=['boven','achter','cockpit'],CAMN={boven:'Van boven',achter:'Achter het vliegtuig',cockpit:'Cockpit'};
+let camera=lees('camera','boven'),gl=null,glp=null,glBlad=null,camR=0;if(!CAMS.includes(camera))camera='boven';
+const gr=$('grond'),drie=()=>!!spel&&camera!=='boven'&&!!gl;
+// gedeelde shaderstukken: landschap, water, lucht en nevel. Kaartkleur blijft als tint over het land liggen
+const GLSL=`precision highp float;precision highp sampler2D;
+uniform sampler2D kaart,ruis,klim;uniform vec2 maat,cam;uniform float hc,tijd,schaal;
+const vec3 ZON=vec3(.5676,.7152,.4078);
+vec3 lucht(vec3 d){float u=max(d.z,0.);vec3 c=mix(vec3(.80,.88,.93),vec3(.13,.38,.72),pow(u,.5));
+ float z=max(dot(d,ZON),0.);c+=vec3(1.,.82,.55)*(pow(z,9.)*.22+pow(z,90.)*.35)+vec3(1.,.95,.8)*smoothstep(.9993,.9997,z)*2.;
+ if(u>.012){vec2 q=cam*.25+d.xy/u*1500.+vec2(tijd*14.,0.);float a=texture(ruis,q/11000.).r*.62+texture(ruis,q/3100.+.37).g*.38,b=texture(ruis,(q+ZON.xy*260.)/11000.).r*.62+texture(ruis,(q+ZON.xy*260.)/3100.+.37).g*.38;
+  float w=smoothstep(.50,.70,a)*smoothstep(.012,.10,u);vec3 k=mix(vec3(.66,.71,.78),vec3(1.,.99,.97),clamp(.62+(a-b)*3.2+(1.-w)*.35,0.,1.));c=mix(c,k,w*.93);}
+ return c;}
+vec3 nevel(vec3 c,vec3 d,float a){float f=1.-exp(-pow(a/6200.,1.7));vec3 v=normalize(vec3(d.xy,.02));float z=max(dot(v,ZON),0.);return mix(c,vec3(.78,.86,.92)+vec3(.22,.14,.04)*pow(z,6.),f);}
+vec3 land(vec2 p,vec3 m){
+ float n1=texture(ruis,p/2300.).r,n2=texture(ruis,p/640.+.31).g,n3=texture(ruis,p/170.).r;vec4 v=texture(ruis,p/560.);
+ vec3 c=mix(vec3(.27,.38,.14),vec3(.60,.56,.29),v.b);c=mix(c,vec3(.40,.50,.20),step(.55,fract(v.b*7.3)));c=mix(c,vec3(.47,.36,.22),step(.88,fract(v.b*13.7)));
+ c*=mix(.66,1.,smoothstep(.02,.16,v.a));float bos=smoothstep(.54,.62,n2*.65+n1*.35);c=mix(c,vec3(.10,.20,.085)*(.65+.8*n3),bos*.92);
+ vec3 q=texture(klim,p/maat).rgb;c=mix(c,vec3(.13,.27,.09)*(.6+.8*n3),q.b*.85);c=mix(c,mix(vec3(.80,.66,.40),vec3(.70,.52,.30),smoothstep(.35,.7,n1*.6+n2*.4)),q.r);c=mix(c,vec3(.90,.94,.98)*(.86+.2*n3),q.g);
+ c*=1.+(n3-texture(ruis,(p+ZON.xy*7.)/170.).r)*1.9;c*=.86+.28*n1;
+ float hi=max(m.r,max(m.g,m.b)),lo=min(m.r,min(m.g,m.b)),k=mix(.16,.50,smoothstep(.13,.32,hi-lo));
+ c=mix(c*1.12,mix(m*m,m,.4)*(.55+1.15*dot(c,vec3(.4,.5,.1))),k);return mix(c,vec3(.97),smoothstep(.87,.96,lo)*.85);}
+float schaduw(vec2 p){return 1.-.34*smoothstep(.50,.68,texture(ruis,(p+vec2(tijd*22.,0.))/5600.+.11).r);}
+vec3 water(vec2 p,vec3 m,vec3 d,float a){
+ float t=tijd;vec2 q=p/120.;vec2 g=vec2(texture(ruis,q+vec2(t*.012,t*.004)).r-texture(ruis,q+vec2(.012+t*.012,t*.004)).r,texture(ruis,q*1.7-vec2(t*.009,t*.011)).g-texture(ruis,q*1.7+vec2(-t*.009,.014-t*.011)).g);
+ vec3 n=normalize(vec3(g*1.5*exp(-a/3500.),1.));float f=.03+.62*pow(1.-max(dot(-d,n),0.),4.);
+ vec3 c=mix(vec3(.03,.17,.29),vec3(.13,.40,.43),smoothstep(.22,.55,m.r));c*=.85+.3*texture(ruis,p/3000.).g;
+ vec3 r=reflect(d,n);r.z=abs(r.z);float u=r.z;c=mix(c,mix(vec3(.78,.87,.93),vec3(.20,.45,.75),sqrt(u)),f);float z=max(dot(r,ZON),0.);return c+vec3(1.,.88,.66)*(pow(z,260.)*1.3+pow(z,28.)*.13);}
+vec3 grond(vec2 p,vec3 d,float a){vec2 w=p/maat;vec3 m=texture(kaart,w).rgb;
+ float nat=smoothstep(.13,.27,m.b-m.r);vec3 c=vec3(0.);if(nat<1.)c+=land(p,m)*(1.-nat);if(nat>0.)c+=water(p,m,d,a)*nat;return c*schaduw(p);}
+vec3 klaar(vec3 c){c=(1.-exp(-c*1.35))/.74;c=c*c*(3.-2.*c)*.35+c*.65;return c;}
+`;
+const VAST=`#version 300 es
+in vec2 a;void main(){gl_Position=vec4(a,.999,1.);}`,
+VLAK='#version 300 es\n'+GLSL+`uniform vec2 kijk,rol;uniform vec4 hoek;uniform vec3 beeld;out vec4 k;
+void main(){vec2 x=vec2(gl_FragCoord.x,schaal*beeld.y-gl_FragCoord.y)/schaal;float a=(x.x-beeld.x*.5)/hoek.w,b=(beeld.z-x.y)/hoek.w,s=a*rol.x+b*rol.y,u=b*rol.x-a*rol.y,f=hoek.x+u*hoek.y,g=hoek.y-u*hoek.x;
+ vec3 d=normalize(vec3(kijk*f+vec2(-kijk.y,kijk.x)*s,-g));vec3 c;float t=hc/max(g,1e-4);vec2 p=cam+(kijk*f+vec2(-kijk.y,kijk.x)*s)*min(t,2e5);float e=length(vec3(p-cam,hc));
+ vec3 bodem=nevel(grond(p,d,e),d,g>0.?e:1e5);c=g>0.?bodem:lucht(d);if(g<=0.)c=mix(nevel(c,d,1e5),c,smoothstep(0.,.055,d.z));k=vec4(klaar(c),1.);}`,
+BERGV=`#version 300 es
+in vec3 a,n;in float h;uniform vec2 cam,kijk,rol;uniform vec4 hoek;uniform vec3 beeld;uniform float hc;out vec3 pos,nor;out float ho;
+void main(){pos=a;nor=n;ho=h;vec2 q=a.xy-cam;float f=dot(q,kijk),s=dot(q,vec2(-kijk.y,kijk.x)),z=hc-a.z,D=f*hoek.x+z*hoek.y,U=f*hoek.y-z*hoek.x,s2=s*rol.x-U*rol.y,U2=s*rol.y+U*rol.x;gl_Position=vec4(2.*hoek.w*s2/beeld.x,(1.-2.*beeld.z/beeld.y)*D+2.*hoek.w*U2/beeld.y,D-60.,D);}`,
+BERGF='#version 300 es\n'+GLSL+`in vec3 pos,nor;in float ho;out vec4 k;
+void main(){vec3 v=pos-vec3(cam,hc);float a=length(v);vec3 d=v/a;float r1=texture(ruis,pos.xy/130.+pos.z/210.).r,r2=texture(ruis,pos.xy/47.+pos.z/90.).g;
+ vec3 n=normalize(normalize(nor)+vec3(r1-.5,r2-.5,0.)*1.1);float l=max(dot(n,ZON),0.);vec3 voet=land(pos.xy,texture(kaart,pos.xy/maat).rgb),rots=mix(vec3(.30,.26,.22),vec3(.47,.43,.38),r2);
+ vec3 c=mix(voet,rots,smoothstep(.22,.5,ho+(r1-.5)*.35));float sn=smoothstep(.56,.68,ho+(r2-.5)*.3)*smoothstep(.15,.5,n.z);c=mix(c,vec3(.95,.97,1.),sn);
+ float vt=smoothstep(0.,.14,ho);c*=mix(1.,.62+.85*l,vt);k=vec4(klaar(nevel(c*schaduw(pos.xy),d,a)),1.);}`;
+let glb=null,bergN=0,bergVao=null,vlakVao=null,kwal=0,traag=0;const plaats=new Map();
+function ruisBeeld(){ // naadloze ruis (r,g) en een lappendeken van akkers (b = soort, a = afstand tot de rand)
+ const N=512,d=new Uint8Array(N*N*4);let z=7;const rnd=()=>(z=(z*16807)%2147483647)/2147483647;
+ const laag=(st,okt)=>{const o=new Float32Array(N*N);let am=1;for(let k=0,f=st;k<okt;k++,f*=2,am*=.52){const g=Array.from({length:f*f},rnd);for(let y=0;y<N;y++){const fy=y*f/N,iy=fy|0,ty=fy-iy,wy=ty*ty*(3-2*ty),r0=iy*f,r1=((iy+1)%f)*f;for(let x=0;x<N;x++){const fx=x*f/N,ix=fx|0,tx=fx-ix,wx=tx*tx*(3-2*tx),i1=(ix+1)%f;o[y*N+x]+=am*((g[r0+ix]*(1-wx)+g[r0+i1]*wx)*(1-wy)+(g[r1+ix]*(1-wx)+g[r1+i1]*wx)*wy)}}}
+  let lo=1e9,hi=-1e9;for(const q of o){if(q<lo)lo=q;if(q>hi)hi=q}return o.map(q=>(q-lo)/(hi-lo))};
+ const A=laag(4,7),B=laag(8,6),C=18,px=Array.from({length:C*C},()=>[rnd(),rnd(),rnd()]);
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const cx0=x*C/N,cy0=y*C/N,ix=cx0|0,iy=cy0|0;let a=9,b=9,w=0;for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){const q=px[((iy+j+C)%C)*C+(ix+i+C)%C],e=Math.abs(ix+i+.15+q[0]*.7-cx0)*.9+Math.abs(iy+j+.15+q[1]*.7-cy0);if(e<a){b=a;a=e;w=q[2]}else if(e<b)b=e}
+  const o=(y*N+x)*4;d[o]=A[y*N+x]*255;d[o+1]=B[y*N+x]*255;d[o+2]=w*255;d[o+3]=Math.min(1,b-a)*255}
+ return[N,d]}
+function glStart(){
+ try{gl=gr.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'})}catch{}
+ const weg=()=>{gl=null;$('camknop').hidden=true};if(!gl)return weg();
+ const prog=(v0,f0)=>{const p=gl.createProgram();for(const [t,b] of[[gl.VERTEX_SHADER,v0],[gl.FRAGMENT_SHADER,f0]]){const o=gl.createShader(t);gl.shaderSource(o,b);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.warn(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.linkProgram(p);return gl.getProgramParameter(p,gl.LINK_STATUS)?p:null};
+ glp=prog(VAST,VLAK);glb=prog(BERGV,BERGF);if(!glp||!glb)return weg();
+ vlakVao=gl.createVertexArray();gl.bindVertexArray(vlakVao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const l=gl.getAttribLocation(glp,'a');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+ bergVao=gl.createVertexArray();gl.bindVertexArray(bergVao);bergVao.b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bergVao.b);for(const [n,g,o] of[['a',3,0],['n',3,12],['h',1,24]]){const q=gl.getAttribLocation(glb,n);if(q>=0){gl.enableVertexAttribArray(q);gl.vertexAttribPointer(q,g,gl.FLOAT,false,28,o)}}}
+let ruisTex=null,kaartTex=null,klimTex=null;
+function glBergen(){ // elke berg een onregelmatige kegel met graten, plus twee lagere toppen ernaast
+ let z=11;const rnd=()=>(z=(z*16807)%2147483647)/2147483647,uitv=[];
+ const top=(X,Y,R,H0)=>{const n=16,m=6,g=[],fa=rnd()*6,fb=rnd()*6;for(let i=0;i<=m;i++)for(let j=0;j<n;j++){const q=i/m,a=j/n*Math.PI*2,rg=1+.22*Math.sin(a*3+fa)+.16*Math.sin(a*5+fb)+(rnd()-.5)*.2;g.push([X+Math.cos(a)*R*(1-q)*rg,Y+Math.sin(a)*R*(1-q)*rg,H0*Math.pow(q,1.18)*(i&&i<m?1+(rnd()-.5)*.16:1)])}
+  const nn=g.map(()=>[0,0,0]),t=[];for(let i=0;i<m;i++)for(let j=0;j<n;j++){const a=i*n+j,b=i*n+(j+1)%n,c=a+n,d=b+n;t.push([a,b,d],[a,d,c])}
+  for(const [a,b,c] of t){const p=g[a],q=g[b],w=g[c],u=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],v1=[w[0]-p[0],w[1]-p[1],w[2]-p[2]];let k=[u[1]*v1[2]-u[2]*v1[1],u[2]*v1[0]-u[0]*v1[2],u[0]*v1[1]-u[1]*v1[0]];if(k[2]<0)k=k.map(e=>-e);for(const e of[a,b,c])for(let i=0;i<3;i++)nn[e][i]+=k[i]}
+  for(const q of t)for(const e of q)uitv.push(...g[e],...nn[e],g[e][2]/170)};
+ for(const p of blad.m)if(p.s==='berg')for(const [x,y] of p.t2||[]){top(x,y,104,105+rnd()*70);for(let i=0;i<2;i++){const a=rnd()*6.28;top(x+Math.cos(a)*62,y+Math.sin(a)*62,70,55+rnd()*50)}}
+ bergN=uitv.length/7;gl.bindBuffer(gl.ARRAY_BUFFER,bergVao.b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(uitv),gl.STATIC_DRAW)}
+gr.addEventListener('webglcontextlost',()=>{gl=null;camera='boven';camBij();$('camknop').hidden=true});
+function glKaart(){ // hele kaart één keer tekenen als grondvlak
+ const m=Math.min(telF()?3072:4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),q=m/Math.max(K.w,K.h),c=document.createElement('canvas');c.width=Math.round(K.w*q);c.height=Math.round(K.h*q);
+ const g=c.getContext('2d');g.fillStyle='#2f86b8';g.fillRect(0,0,c.width,c.height);g.scale(q,q);kaart(g,.36,false);
+ if(!ruisTex){const [N,d]=ruisBeeld();ruisTex=gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,ruisTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,d);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);kaartTex=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,kaartTex)}
+ {const k=document.createElement('canvas'),q=512/Math.max(K.w,K.h);k.width=Math.round(K.w*q);k.height=Math.round(K.h*q);const g=k.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,512,512);g.globalCompositeOperation='lighter';g.filter='blur(5px)';g.scale(q,q);
+  if(K.nat){g.fillStyle='#00f';for(const [x,y,a,b] of K.nat){g.beginPath();g.ellipse(x,y,a,b,0,0,7);g.fill()}g.fillStyle='#f00';if(K.droog)g.fill(new Path2D(K.droog),'nonzero');g.fillStyle='#0f0';if(K.ijs)g.fill(new Path2D(K.ijs),'nonzero')}
+  klimTex??=gl.createTexture();gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,klimTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,k);for(const [a,b] of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);gl.activeTexture(gl.TEXTURE0)}
+ glBergen();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(x.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));glBlad=blad}
+function camBij(){$('camknop').textContent=telF()?'Camera: '+{boven:'boven',achter:'achter',cockpit:'cockpit'}[camera]:'Camera: '+CAMN[camera].toLowerCase();gr.hidden=!drie();stuur=null;stickThuis()}
+$('camknop').onclick=()=>{if(!spel||!gl)return;camera=CAMS[(CAMS.indexOf(camera)+1)%3];schrijf('camera',camera);camR=v.r;vast=0;camBij();$('camknop').blur()};
+// kleuren van dashboard en neus, per vliegtuig
+const PIT=[['#3a4046','#eef1f4',1],['#7b4c28','#c9241a',1],['#454f40','#66794c',1],['#3e474e','#cfd8df',0],['#5b5348','',0],['#3a4350','',0],['#4a5048','#eef1f3',2],['#26292d','#202429',2]];
+const windr=['N','NO','O','ZO','Z','ZW','W','NW'],mens=(c,f)=>'rgb('+[1,3,5].map(i=>Math.round(Math.min(255,parseInt(c.slice(i,i+2),16)*f))).join()+')';
+// het vaste deel van een meter: rand, schroeven, schaal. Eén keer tekenen en bewaren
+const los=new Map();
+function bewaard(k,w,h,f){let c=los.get(k);if(!c){if(los.size>24)los.clear();c=document.createElement('canvas');c.width=Math.ceil(w*dpr);c.height=Math.ceil(h*dpr);const g=c.getContext('2d');g.scale(dpr,dpr);f(g);los.set(k,c)}return c}
+function wijzer(x,y,q,soort){
+ const R=q*1.2,rond2=(g,a)=>{g.beginPath();g.arc(0,0,a,0,7)};
+ const voet=bewaard(`w${soort}${Math.round(q)}_${dpr}`,R*2,R*2,g=>{g.translate(R,R);let l=g.createRadialGradient(0,q*.1,q*.9,0,q*.1,R);l.addColorStop(0,'#000c');l.addColorStop(1,'#0000');g.fillStyle=l;rond2(g,R);g.fill();
+  l=g.createLinearGradient(-q,-q,q,q);l.addColorStop(0,'#8b929a');l.addColorStop(.35,'#3b4148');l.addColorStop(.7,'#15181b');l.addColorStop(1,'#5b626a');g.fillStyle=l;rond2(g,q*1.08);g.fill();
+  l=g.createRadialGradient(0,-q*.2,q*.2,0,0,q);l.addColorStop(0,'#1d2125');l.addColorStop(1,'#060708');g.fillStyle=l;rond2(g,q*.95);g.fill();
+  if(soort==='snel'){g.textAlign='center';g.textBaseline='middle';for(let i=0;i<=40;i++){g.save();g.rotate(-2.3+i*.115);g.fillStyle=i>34?'#ff5a48':i>26?'#ffd23c':'#e9eef2';g.fillRect(-.8,-q*.91,i%5?1:2,i%5?q*.08:q*.16);g.restore();if(i%10===0){const a=-2.3+i*.115;g.fillStyle='#e9eef2';g.font=`700 ${q*.2}px Overpass,sans-serif`;g.fillText(i/10,Math.sin(a)*q*.62,-Math.cos(a)*q*.62)}}
+   g.fillStyle='#b9c2c9';g.font=`700 ${Math.max(10,q*.19)}px Overpass,sans-serif`;g.fillText('snelheid',0,q*.42)}});
+ cx.save();cx.translate(x,y);cx.drawImage(voet,-R,-R,R*2,R*2);cx.textAlign='center';cx.textBaseline='middle';
+ if(soort==='kompas'){cx.save();cx.rotate(-(v.r+Math.PI/2));for(let i=0;i<72;i++){cx.fillStyle='#e9eef2';cx.fillRect(-.6,-q*.92,i%2?1:1.6,i%2?q*.06:q*.12);cx.rotate(Math.PI/36)}for(let i=0;i<8;i++){cx.fillStyle=i?i%2?'#aab4bc':'#fff':'#ff6b5e';cx.font=`${i%2?700:900} ${q*(i%2?.17:.32)}px Overpass,sans-serif`;cx.fillText(windr[i],0,-q*.64);cx.rotate(Math.PI/4)}cx.restore();
+  cx.fillStyle='#ffb53c';cx.beginPath();cx.moveTo(0,-q*.44);cx.lineTo(q*.06,-q*.1);cx.lineTo(q*.3,q*.06);cx.lineTo(q*.06,q*.05);cx.lineTo(q*.04,q*.24);cx.lineTo(q*.12,q*.33);cx.lineTo(-q*.12,q*.33);cx.lineTo(-q*.04,q*.24);cx.lineTo(-q*.06,q*.05);cx.lineTo(-q*.3,q*.06);cx.lineTo(-q*.06,-q*.1);cx.fill()}
+ else if(soort==='snel'){cx.save();cx.rotate(-2.3+v.s/44*4.6);cx.fillStyle='#0008';cx.fillRect(0,-q*.8,3,q*.95);cx.fillStyle='#fff';cx.beginPath();cx.moveTo(-2.6,q*.2);cx.lineTo(-1,-q*.82);cx.lineTo(1,-q*.82);cx.lineTo(2.6,q*.2);cx.fill();cx.restore();cx.fillStyle='#50585f';cx.beginPath();cx.arc(0,0,q*.11,0,7);cx.fill()}
+ else{cx.save();cx.beginPath();cx.arc(0,0,q*.93,0,7);cx.clip();cx.rotate(-v.bank*.6);const h=(27-v.s)*q*.006;let l=cx.createLinearGradient(0,-q,0,h);l.addColorStop(0,'#1d5f9e');l.addColorStop(1,'#7fc0ea');cx.fillStyle=l;cx.fillRect(-q*2,-q*2,q*4,q*2+h);l=cx.createLinearGradient(0,h,0,q);l.addColorStop(0,'#8a6140');l.addColorStop(1,'#3e2817');cx.fillStyle=l;cx.fillRect(-q*2,h,q*4,q*2);cx.fillStyle='#fff';cx.fillRect(-q,h-1,q*2,2);for(const i of[-2,-1,1,2])cx.fillRect(-q*(i%2?.14:.24),h+i*q*.2-.6,q*(i%2?.28:.48),1.3);cx.restore();
+  cx.fillStyle='#ffb53c';cx.strokeStyle='#0009';cx.lineWidth=1;for(const z of[-1,1]){cx.fillRect(z>0?q*.22:-q*.6,-2,q*.38,4);cx.fillRect(z>0?q*.22:-q*.22-3,-2,3,q*.14)}cx.beginPath();cx.arc(0,0,3,0,7);cx.fill()}
+ // spiegeling in het glas
+ let l=cx.createLinearGradient(-q*.6,-q,q*.3,q*.5);l.addColorStop(0,'#ffffff3d');l.addColorStop(.42,'#ffffff0d');l.addColorStop(.43,'#ffffff00');cx.fillStyle=l;cx.beginPath();cx.arc(0,0,q*.95,0,7);cx.fill();cx.restore()}
+function teken3(t){
+ const pit=camera==='cockpit',skin=wie()?.skin||0,S=SKIN[skin],laagv=.45+.55*v.h,cl=Math.cos,sl=Math.sin;
+ camR+=Math.atan2(sl(v.r-camR),cl(v.r-camR))*(pit?1:.09);const kr=camR;
+ const terug=(pit?960:620)*laagv,hc=(pit?420:620)*laagv,phi=pit?.245:.49,F=Math.min(Math.max(W,H*.62)*.7,H*.95),cy=H*.42,rol=rust?0:v.bank*(pit?.3:.1);
+ const ccx=v.x-cl(kr)*terug,ccy=v.y-sl(kr)*terug,cp=cl(phi),sp=sl(phi),ro=cl(rol),si=sl(rol);
+ const naar=(x,y,z=0)=>{const dx=x-ccx,dy=y-ccy,f=dx*cl(kr)+dy*sl(kr),q=-dx*sl(kr)+dy*cl(kr),D=f*cp+(hc-z)*sp,U=f*sp-(hc-z)*cp;return D<90?null:{x:W/2+F*(q*ro-U*si)/D,y:cy-F*(q*si+U*ro)/D,D,s:F/D}};
+ // grond
+ if(glBlad!==blad)glKaart();
+ // tekent scherper als de computer het aankan, en grover als het gaat haperen
+ if(!kwal)kwal=Math.min(telF()?1.15:1.5,dpr);traag+=(Math.min(.2,dtEcht)-traag)*.03;if(traag>.03&&kwal>.45){kwal=Math.max(.45,kwal*.75);traag=.016}
+ const gw=Math.round(W*kwal),gh=Math.round(H*kwal);if(gr.width!==gw||gr.height!==gh){gr.width=gw;gr.height=gh}
+ gl.viewport(0,0,gw,gh);gl.disable(gl.DEPTH_TEST);
+ const zet3=p=>{gl.useProgram(p);const u=n=>{const k=(p===glp?'v':'b')+n;if(!plaats.has(k))plaats.set(k,gl.getUniformLocation(p,n));return plaats.get(k)};gl.uniform1i(u('kaart'),0);gl.uniform1i(u('ruis'),1);gl.uniform1i(u('klim'),2);gl.uniform2f(u('maat'),K.w,K.h);gl.uniform2f(u('cam'),ccx,ccy);gl.uniform1f(u('hc'),hc);gl.uniform1f(u('tijd'),rust?0:t%4000);gl.uniform1f(u('schaal'),gh/H);gl.uniform2f(u('kijk'),cl(kr),sl(kr));gl.uniform4f(u('hoek'),cp,sp,hc,F);gl.uniform3f(u('beeld'),W,H,cy);gl.uniform2f(u('rol'),ro,si)};
+ zet3(glp);gl.bindVertexArray(vlakVao);gl.drawArrays(gl.TRIANGLES,0,3);
+ if(bergN){gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);zet3(glb);gl.bindVertexArray(bergVao);gl.drawArrays(gl.TRIANGLES,0,bergN)}
+ cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);cx.setTransform(dpr,0,0,dpr,0,0);
+ const o=onder(),vrij=spel.wijze==='v',vr=spel.rij[spel.i],laag=p=>spel.fase==='land'&&zelfde(spel.op,p);if(vrij)vrijBij();
+ // steden staan als spelden rechtop, verste eerst
+ const op=[];const erbij=(x,y,m,z=0)=>{const q=naar(x,y,z);if(q&&q.D<m&&q.x>-120&&q.x<W+120&&q.y>-60&&q.y<H+60){op.push(q);return q}};
+ const w=blad.w.key,punten=vrij?blad.s:spel.set.filter(p=>p.t==='punt'&&p.u[0]===w&&(vr?.t==='punt'||spel.bekend.has(p.u)));
+ const lab=[];for(const p of punten){const q=erbij(p.x,p.y,5600);if(q){q.punt=p;q.aan=!!o&&o.u===p.u;if(vrij||spel.bekend.has(p.u))lab.push([q.D-1500,p.n,q.x,q.y-70*q.s-12,Math.max(12,Math.min(20,19*q.s*1.3)),'#10243b','#fff'])}}
+ op.sort((a,b)=>b.D-a.D);
+ for(const q of op){cx.globalAlpha=Math.max(.25,Math.min(1,(5900-q.D)/2200));
+  {const b=Math.max(4,Math.min(14,15*q.s))*(q.aan?1.35:1),h=70*q.s;cx.fillStyle='#10243b40';cx.beginPath();cx.ellipse(q.x,q.y,b*1.1,b*.5,0,0,7);cx.fill();cx.strokeStyle='#10243b';cx.lineWidth=Math.max(1.5,3*q.s);cx.beginPath();cx.moveTo(q.x,q.y);cx.lineTo(q.x,q.y-h);cx.stroke();
+   cx.beginPath();cx.arc(q.x,q.y-h,b,0,7);cx.fillStyle=q.aan?'#ffd23c':'#fff';cx.fill();cx.lineWidth=Math.max(2,b*.38);cx.strokeStyle='#d9291c';cx.stroke()}}
+ cx.globalAlpha=1;
+ // namen, dichtbij gaat voor
+ const naam3=(p,vul,rand,z)=>{const q=laag(p)?naar(v.x,v.y,120):naar(p.x,p.y);if(q&&q.D<6500&&q.x>-60&&q.x<W+60)lab.push([laag(p)?-9999:q.D,p.n,q.x,q.y-(laag(p)?18:0),z||Math.max(13,Math.min(24,26*q.s)),vul,rand])};
+ for(const p of [...blad.l,...blad.m]){if(vrij&&p.t!=='vlak'||spel.bekend.has(p.u)||laag(p))naam3(p,p.s==='berg'?'#5f3a26':p.t==='vlak'?'#10243b':'#0b4596','#fff');else if(spel.namen&&p.t==='vlak')naam3(p,'#fff','#10243b99')}
+ if(spel.fase==='land'&&spel.op.t==='vlak'&&!actief.has(spel.op.id))naam3(spel.op,'#10243b','#fff');
+ if(spel.wijze!=='t'||blad.w===NL)for(const [n,x,y,q] of K.lab.filter(q=>!blad.m.some(p=>p.n===q[0])))naam3({n,x,y,u:'-'},'#eaf6ff','#0b2a4480');
+ const vol=[];for(const [,n,x,y,m,vul,rand] of lab.sort((a,b)=>a[0]-b[0])){const b=n.length*m*.32+4;if(vol.some(q=>Math.abs(q[0]-x)<q[2]+b&&Math.abs(q[1]-y)<(q[3]+m)*.6))continue;vol.push([x,y,b,m]);tekst(n,x,y,m,vul,rand,rand?900:700)}
+ // landingsplek onder het vliegtuig
+ const l=naar(v.x,v.y);if(l){const kan=!vrij&&o,b=(kan?120:95)*l.s;cx.strokeStyle='#10243b66';cx.lineWidth=7;cx.beginPath();cx.ellipse(l.x,l.y,b,b*(pit?.46:.7),0,0,7);cx.stroke();cx.strokeStyle=kan&&vr?.t!=='vlak'?'#ffd23c':'#fff';cx.lineWidth=4;cx.setLineDash([12,9]);cx.lineDashOffset=rust?0:-t*24;cx.stroke();cx.setLineDash([])}
+ const D=spel.duo;if(D?.ok){const q=naar(D.x,D.y,230*D.h);if(q&&q.D<7000){const z=Math.max(.16,Math.min(1.3,q.s*1.25));cx.save();cx.translate(q.x,q.y);cx.scale(1,pit?.42:.62);vliegtuig(0,0,D.r-kr-Math.PI/2,z,false,t,D.skin,0);cx.restore();tekst(D.naam,q.x,q.y+Math.max(20,46*z),14,'#fff','#0b4596')}}
+ let ax=W/2,ay=cy+F*.1;
+ if(!pit){ // je eigen vliegtuig van achteren
+  const q=naar(v.x,v.y,230*v.h);ax=q.x;ay=q.y;const z=Math.min(1.75,Math.max(.95,F/430)),hk=v.r-kr;
+  cx.save();cx.translate(l.x,l.y);cx.scale(1,.7);vliegtuig(0,0,hk-Math.PI/2,z*l.s*1.1,true,t,skin);cx.restore();
+  cx.save();cx.translate(ax,ay);cx.rotate(rust?0:v.bank*.55);cx.scale(1,.66);vliegtuig(0,0,hk-Math.PI/2,z,false,t,skin,0);cx.restore();
+  // staartvlak rechtop
+  cx.save();cx.translate(ax,ay);cx.rotate(rust?0:v.bank*.55);const st=skin===7?[-13.5,13.5]:[0],kz=z*S.z;for(const x of st){cx.fillStyle=skin===7?'#24282e':S.deel[S.deel.length-1][0]==='#7fa8bd'?'#24282e':S.deel[S.deel.length-1][0];cx.strokeStyle='#10243b';cx.lineWidth=1.8;cx.beginPath();cx.moveTo((x-1.2)*kz,20*kz*.66);cx.lineTo((x-1.2)*kz,32*kz*.66-17*kz);cx.lineTo((x+1.2)*kz,32*kz*.66-17*kz);cx.lineTo((x+1.2)*kz,33*kz*.66);cx.closePath();cx.fill();cx.stroke()}cx.restore()}
+ if(spel.hint===2&&spel.fase==='vlieg'&&vr){const d=plek(vr),a=Math.atan2(d.y-v.y,d.x-v.x)-kr;cx.save();cx.translate(W/2,pit?cy+F*.02:ay-F*.02);cx.scale(1,.55);cx.rotate(a-Math.PI/2);cx.translate(pit?70:96,0);cx.beginPath();cx.moveTo(34,0);cx.lineTo(-6,-24);cx.lineTo(3,0);cx.lineTo(-6,24);cx.closePath();cx.fillStyle='#ffd23c';cx.strokeStyle='#10243b';cx.lineWidth=3;cx.stroke();cx.fill();cx.restore()}
+ if(pit)cockpit(t,skin);
+ effecten(ax,ay);miniteken()}
+function cockpit(t,skin){
+ const [paneel,neus,soort]=PIT[skin],breed=W>820,dh=breed?Math.min(175,H*.25):telF()&&H>W?Math.min(300,H*.41):Math.min(215,H*.3),tril=rust?0:Math.sin(t*61)*.35+Math.sin(t*37)*.35,k=Math.min(1,W/900+.35);
+ const q=breed?Math.min(52,dh*.32):Math.min(38,W*.09),af=q*2.4,m=W/2,mx=breed?m-50:m,yy=(breed?H-dh+dh*.56:H-dh+26+q);
+ const vast3=bewaard(`p${skin}_${W}_${H}_${dpr}`,W,H,g=>{
+  const top=H-dh,lin=(x0,y0,x1,y1,...c)=>{const l=g.createLinearGradient(x0,y0,x1,y1);c.forEach(([a,b])=>l.addColorStop(a,b));return l};
+  if(soort===1){const p=new Path2D(`M${m-120*k} ${top+30}C${m-104*k} ${top-50*k} ${m-50*k} ${top-66*k} ${m} ${top-66*k}C${m+50*k} ${top-66*k} ${m+104*k} ${top-50*k} ${m+120*k} ${top+30}Z`);
+   g.fillStyle=lin(m-120*k,0,m+120*k,0,[0,mens(neus,.45)],[.3,mens(neus,.86)],[.55,mens(neus,1.08)],[.78,mens(neus,.8)],[1,mens(neus,.4)]);g.fill(p);g.save();g.clip(p);g.fillStyle=lin(0,top-66*k,0,top+30,[0,'#fff5'],[.25,'#fff0'],[1,'#0006']);g.fillRect(0,top-70*k,W,110*k+40);
+   g.strokeStyle='#0004';g.lineWidth=1.2;for(const z of[-46,0,46]){g.beginPath();g.moveTo(m+z*.6*k,top-70*k);g.lineTo(m+z*1.25*k,top+30);g.stroke()}g.fillStyle='#0005';for(const z of[-46,0,46])for(let i=0;i<7;i++){g.beginPath();g.arc(m+z*(.6+i*.095)*k+4,top-56*k+i*14*k,1.1,0,7);g.fill()}g.restore()}
+  if(soort===2){const p=new Path2D(`M${m-86*k} ${top+30}Q${m-20*k} ${top-46*k} ${m} ${top-92*k}Q${m+20*k} ${top-46*k} ${m+86*k} ${top+30}Z`);g.fillStyle=lin(m-70*k,0,m+70*k,0,[0,mens(neus,.5)],[.35,mens(neus,.9)],[.52,mens(neus,1.12)],[.75,mens(neus,.74)],[1,mens(neus,.45)]);g.fill(p);g.save();g.clip(p);g.fillStyle=lin(0,top-60*k,0,top+30,[0,'#0000'],[1,'#0007']);g.fillRect(0,top-100*k,W,140*k);g.strokeStyle='#0003';g.lineWidth=1;g.beginPath();g.moveTo(m-90,top-14*k);g.lineTo(m+90,top-14*k);g.stroke();g.restore()}
+  // raam: spiegeling en stijlen
+  g.fillStyle=lin(W*.1,0,W*.62,top,[0,'#ffffff24'],[.2,'#ffffff08'],[.21,'#ffffff00'],[.5,'#ffffff00'],[.51,'#ffffff0d'],[.62,'#ffffff05'],[.63,'#ffffff00']);g.fillRect(0,0,W,top+20);
+  if(skin===1){for(const [a,b] of[[W*.1,W*.2],[W*.9,W*.8]]){g.lineWidth=13;g.lineCap='round';g.strokeStyle='#3a2110';g.beginPath();g.moveTo(a,top+20);g.lineTo(b,-20);g.stroke();g.lineWidth=5;g.strokeStyle='#a4703f';g.beginPath();g.moveTo(a-2,top+20);g.lineTo(b-2,-20);g.stroke()}
+   g.lineWidth=1.4;g.strokeStyle='#1c1c1ccc';g.beginPath();g.moveTo(0,top*.2);g.lineTo(W*.17,top*.62);g.moveTo(W,top*.2);g.lineTo(W*.83,top*.62);g.stroke()}
+  else{const post=(p,x0,x1)=>{g.fillStyle=lin(x0,0,x1,0,[0,mens(paneel,.35)],[.55,mens(paneel,.8)],[.8,mens(paneel,1.25)],[1,mens(paneel,.5)]);g.shadowColor='#000a';g.shadowBlur=12;g.fill(p);g.shadowBlur=0};
+   const b=Math.min(54,W*.065);post(new Path2D(`M-2 0L14 0Q22 ${top*.6} ${b} ${top+26}L-2 ${top+26}Z`),0,b);post(new Path2D(`M${W+2} 0L${W-14} 0Q${W-22} ${top*.6} ${W-b} ${top+26}L${W+2} ${top+26}Z`),W,W-b);
+   g.fillStyle=lin(0,0,0,14,[0,mens(paneel,.35)],[.7,mens(paneel,.9)],[1,mens(paneel,.3)]);g.fillRect(0,0,W,11);if(skin>2&&skin<6&&breed)post(new Path2D(`M${m-7} 0L${m+7} 0L${m+11} ${top+10}L${m-11} ${top+10}Z`),m-11,m+11)}
+  // paneel met zonnekap
+  const p=new Path2D(`M0 ${H}L0 ${top+26}Q${m} ${top-22} ${W} ${top+26}L${W} ${H}Z`);g.shadowColor='#000b';g.shadowBlur=16;g.fillStyle=paneel;g.fill(p);g.shadowBlur=0;g.save();g.clip(p);g.fillStyle=lin(0,top-20,0,H,[0,mens(paneel,.38)],[.2,mens(paneel,.62)],[.32,mens(paneel,1.12)],[1,mens(paneel,.62)]);g.fillRect(0,top-30,W,dh+40);
+  let z=5;const rnd=()=>(z=(z*16807)%2147483647)/2147483647;
+  if(skin===1){for(let i=0;i<60;i++){const y=top+rnd()*dh;g.strokeStyle=rnd()<.5?'#3b1f0c38':'#d79b5e26';g.lineWidth=.6+rnd()*2;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(W*.3,y+rnd()*16-8,W*.7,y+rnd()*16-8,W,y+rnd()*10-5);g.stroke()}}
+  else for(let i=0;i<W*dh/38;i++){g.fillStyle=rnd()<.5?'#ffffff0c':'#00000018';g.fillRect(rnd()*W,top+rnd()*dh,1.4,1.4)}
+  g.lineWidth=16;g.strokeStyle='#0009';g.beginPath();g.moveTo(-9,top+30);g.quadraticCurveTo(m,top-18,W+9,top+30);g.stroke();g.lineWidth=2;g.strokeStyle='#ffffff2e';g.beginPath();g.moveTo(-9,top+24);g.quadraticCurveTo(m,top-24,W+9,top+24);g.stroke();
+  // inzet waar de meters in zitten
+  const bw=af*2+q*2.9,bh=q*2.75;g.fillStyle=lin(0,yy-bh/2,0,yy+bh/2,[0,'#0007'],[.12,'#0003'],[1,'#ffffff12']);g.beginPath();g.roundRect(mx-bw/2,yy-bh/2,bw,bh,14);g.fill();g.strokeStyle='#ffffff1c';g.lineWidth=1;g.stroke();
+  const schroef=(x,y)=>{g.fillStyle='#0007';g.beginPath();g.arc(x+.6,y+1,4,0,7);g.fill();g.fillStyle=lin(x-3,y-3,x+3,y+3,[0,'#c5ccd2'],[1,'#5a626a']);g.beginPath();g.arc(x,y,3.5,0,7);g.fill();g.strokeStyle='#23282d';g.lineWidth=1.1;g.beginPath();g.moveTo(x-2.4,y-1);g.lineTo(x+2.4,y+1);g.stroke()};
+  for(const a of[-1,1])for(const b of[-1,1])schroef(mx+a*(bw/2-9),yy+b*(bh/2-9));
+  // schakelaars en lampjes waar ruimte is
+  if(W>980){for(let i=0;i<5;i++){const x=mx-bw/2-24-i*26,y=yy+q*.35;if(x<150)break;g.fillStyle='#15181b';g.beginPath();g.arc(x,y,8,0,7);g.fill();g.fillStyle=lin(x-3,y-18,x+3,y,[0,'#e6ebef'],[1,'#7b848c']);g.beginPath();g.roundRect(x-2.5,i%3?y-17:y,5,17,2.5);g.fill();g.fillStyle=['#3fd07a','#3fd07a','#ffb53c'][i%3];g.shadowColor=g.fillStyle;g.shadowBlur=7;g.beginPath();g.arc(x,y-q*.75,3.4,0,7);g.fill();g.shadowBlur=0}}
+  g.restore();
+  // donkere randen, alsof je echt binnen zit
+  const l=g.createRadialGradient(m,H*.42,Math.min(W,H)*.45,m,H*.42,Math.max(W,H)*.75);l.addColorStop(0,'#0000');l.addColorStop(1,'#0004');g.fillStyle=l;g.fillRect(0,0,W,H)});
+ if(soort===1){const y=H-dh-54*k;cx.save();cx.translate(m,y);const R=165*k,l=cx.createRadialGradient(0,0,R*.1,0,0,R);l.addColorStop(0,'#1a1a1a30');l.addColorStop(.85,'#1a1a1a12');l.addColorStop(.93,'#e8c34a26');l.addColorStop(1,'#1a1a1a00');cx.fillStyle=l;cx.beginPath();cx.arc(0,0,R,0,7);cx.fill();
+  if(!rust){cx.rotate(t*19);for(let i=0;i<2;i++){cx.rotate(Math.PI);for(let j=0;j<5;j++){cx.fillStyle='#14141408';cx.beginPath();cx.moveTo(0,0);cx.arc(0,0,R*.93,-.3+j*.05,.3-j*.05);cx.fill()}}}cx.restore()}
+ cx.drawImage(vast3,0,tril,W,H);if(tril>0){cx.fillStyle='#111';cx.fillRect(0,0,W,tril)}
+ if(soort===1){const y=H-dh-56*k+tril,l=cx.createRadialGradient(m-4*k,y-5*k,1,m,y,15*k);l.addColorStop(0,'#f4f6f8');l.addColorStop(.5,'#8c959d');l.addColorStop(1,'#2a2f34');cx.fillStyle=l;cx.beginPath();cx.arc(m,y,14*k,0,7);cx.fill()}
+ wijzer(mx-af,yy+tril,q,'horizon');wijzer(mx,yy+tril,q*1.1,'kompas');wijzer(mx+af,yy+tril,q,'snel')}
+function teken(t){
+ if(drie()){if(gr.hidden)gr.hidden=false;return teken3(t)}if(!gr.hidden)gr.hidden=true;
+ // in het menu staat het toestel rechts van het paneel als daar ruimte is
+ const doelx=v.x-(!spel&&W>640?W*.22/sch:0),mee=vast?.12:1;cam.x+=(doelx-cam.x)*mee;cam.y+=(v.y-cam.y)*mee;vast=1;
+ if(!buffer?.ok||Math.abs(cam.x-buffer.cx)*sch>W*.24||Math.abs(cam.y-buffer.cy)*sch>H*.24)ververs();
+ cx.setTransform(1,0,0,1,0,0);cx.drawImage(buffer,Math.round((cv.width-buffer.width)/2+(buffer.cx-cam.x)*sch*dpr),Math.round((cv.height-buffer.height)/2+(buffer.cy-cam.y)*sch*dpr));
+ cx.setTransform(dpr,0,0,dpr,0,0);
+ const X=x=>(x-cam.x)*sch+W/2,Y=y=>(y-cam.y)*sch+H/2,zicht=(x,y)=>x>-90&&x<W+90&&y>-40&&y<H+40;
+ if(!spel||blad.w===NL||spel.wijze!=='t')for(const [n,x,y,land] of K.lab.filter(q=>!blad.m.some(p=>p.n===q[0])))if(zicht(X(x),Y(y)))tekst(n,X(x),Y(y),19,land&&n!=='Noordzee'?'#6b6653':'#e4f4fc',null,700);
+ bezet=[];const o=onder(),race=spel?.wijze==='t',vrij=spel?.wijze==='v',laag=v=>spel?.fase==='land'&&zelfde(spel.op,v);
+ if(vrij)vrijBij();
+ for(const p of [...blad.l,...blad.m]){if(!spel||!(vrij&&p.t!=='vlak'||spel.bekend.has(p.u)&&!(spel.namen&&p.t==='vlak'&&!laag(p))))continue;const x=laag(p)?X(v.x):X(p.x),y=laag(p)?Y(v.y)-52:Y(p.y);if(zicht(x,y))tekst(p.n,x,y,18,p.s==='berg'?'#5f3a26':p.t==='vlak'?'#10243b':'#0b4596','#fff')}
+ if(spel?.fase==='land'&&spel.op.t==='vlak'&&!actief.has(spel.op.id))tekst(spel.op.n,X(v.x),Y(v.y)-52,18,'#10243b','#fff');
+ const vr=spel?.rij[spel.i],punten=!spel?blad.s.filter(p=>!p.l):vrij?blad.s:vr?.t==='punt'?spel.set.filter(p=>p.t==='punt'&&p.u[0]===vr.u[0]):spel.set.filter(p=>p.t==='punt'&&p.u[0]===blad.w.key&&spel.bekend.has(p.u));
+ for(const p of punten){const x=X(p.x),y=Y(p.y);if(!zicht(x,y))continue;const aan=o&&p.id===o.id;
+  cx.beginPath();cx.arc(x,y,aan?11:7,0,7);cx.fillStyle=aan?'#ffd23c':'#fff';cx.fill();cx.lineWidth=3.5;cx.strokeStyle='#d9291c';cx.stroke();
+  if(!spel||vrij||spel.bekend.has(p.u))(laag(p)?tekst:tekstVrij)(p.n,x,y-(laag(p)?46:15),16,'#10243b','#fff')}
+ if(!spel||spel.namen)for(const p of blad.l)if(zicht(X(p.x),Y(p.y)))tekstVrij(p.n,X(p.x),Y(p.y)-(p.mini?22:0),16,'#10243ba8',null,700);
+ const px=X(v.x),py=Y(v.y),z=Math.min(1.25,Math.max(.95,W/700))*(.72+v.h*.28);
+ const mijnSkin=wie()?.skin||0,D=spel?.duo;
+ if(D?.ok){const x=X(D.x),y=Y(D.y),q=z*(.72+D.h*.28)/(.72+v.h*.28);if(zicht(x,y)){vliegtuig(x+26*D.h,y+34*D.h,D.r,q*.92,true,t,D.skin,0);vliegtuig(x,y,D.r,q,false,t,D.skin,0);tekst(D.naam,x,y+58,15,'#fff','#0b4596')}}
+ vliegtuig(px+26*v.h,py+34*v.h,v.r,z*.92,true,t,mijnSkin);
+ if(spel&&spel.hint===2&&spel.fase==='vlieg'&&spel.rij[spel.i]){const d=plek(spel.rij[spel.i]),a=Math.atan2(d.y-v.y,d.x-v.x);cx.save();cx.translate(px,py);cx.rotate(a);cx.translate(72,0);cx.beginPath();cx.moveTo(24,0);cx.lineTo(-4,-17);cx.lineTo(2,0);cx.lineTo(-4,17);cx.closePath();cx.fillStyle='#ffd23c';cx.strokeStyle='#10243b';cx.lineWidth=3;cx.stroke();cx.fill();cx.restore()}
+ vliegtuig(px,py,v.r,z,false,t,mijnSkin);
+ effecten(px,py);
+ cx.fillStyle='#ffffff8c';if(!rust||!spel)for(const w of wolk){const x=X((w.x+(rust?0:t*40))%(K.w+1500)-700),y=Y(w.y),s=w.s*(W<500?.6:.9);if(x<-160||x>W+160||y<-80||y>H+80||Math.hypot(x-px,y-py)<130)continue;
+  cx.beginPath();cx.roundRect(x-70*s,y-6*s,140*s,34*s,17*s);cx.arc(x-22*s,y-6*s,27*s,0,7);cx.arc(x+22*s,y-2*s,21*s,0,7);cx.fill('nonzero')}
+ if(spel)miniteken()}
+const mn=$('mini'),mc=mn.getContext('2d');
+function miniteken(){const w=(telF()?78:104)*dpr,h=w*K.h/K.w,s=w/K.w;if(!miniB||mn.width!==Math.round(w)){mn.width=Math.round(w);mn.height=Math.round(h);mn.style.height=h/dpr+'px';miniB=document.createElement('canvas');miniB.width=mn.width;miniB.height=mn.height;const c=miniB.getContext('2d');c.scale(s,s);for(const p of prov){c.fillStyle=actief.has(p.id)?'#0b4596':'#b3ada0';c.fill(p.pad,'evenodd')}}
+ mc.clearRect(0,0,mn.width,mn.height);mc.drawImage(miniB,0,0);mc.fillStyle='#d9291c';mc.strokeStyle='#fff';mc.lineWidth=2*dpr;mc.beginPath();mc.arc(v.x*s,v.y*s,5*dpr,0,7);mc.fill();mc.stroke();const D=spel.duo;if(D?.ok){mc.fillStyle='#ffd23c';mc.strokeStyle='#10243b';mc.beginPath();mc.arc(D.x*s,D.y*s,5*dpr,0,7);mc.fill();mc.stroke()}}
+function maat(){const w=innerWidth,h=innerHeight;if(!w||!h)return;W=w;H=h;dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;sch=Math.max(.2,Math.min(.36,Math.sqrt(W*H)/2300));if(buffer)buffer.ok=false;miniB=null;los.clear();stickThuis()}
+addEventListener('resize',maat);maat();glStart();
+function lus(t){dtEcht=Math.min(2,(t-laatste)/1000||0);const dt=Math.min(.05,dtEcht);laatste=t;if(spel||!rust)stap(dt);if(W)teken(t/1000);requestAnimationFrame(lus)}
+// ---------- stand bewaren bij een nieuwe versie
+window.claude?.hot?.snapshot?.(()=>spel&&!spel.duo?{xp:spel.xp,keuze:keuring(keuze),set:spel.set.map(p=>p.u),rij:spel.rij.map(p=>p.u),fout:spel.fout.map(p=>p.u),bekend:[...spel.bekend],i:spel.i,punten:spel.punten,goed:spel.goed,wijze:spel.wijze,herhaal:!!spel.herhaal}:{});
+const boot=d=>{if(d?.keuze||d?.kaart)keuze={...keuze,...keuring(d.keuze||d)};menuBij();toonTab(wie()?'vlieg':'wie');window.topoApp.bouw();startDb().catch(()=>{});startKamer().catch(()=>{kamerStaat='nee'});
+ if(d?.rij){const alles=keuze.kaarten.flatMap(k=>[...BLAD[k].l,...BLAD[k].s,...BLAD[k].m]),m=a=>(a||[]).map(n=>alles.find(p=>p.u===n)||alles.find(p=>p.id===n)).filter(Boolean),set=m(d.set),rij=m(d.rij);
+  if(set.length&&(d.wijze==='v'||d.i<rij.length))begin(set,d.wijze,{rij,fout:m(d.fout),bekend:new Set(m(d.bekend).map(p=>p.u)),i:d.i,punten:d.punten,goed:d.goed,herhaal:d.herhaal,xp:d.xp||0})}
+ requestAnimationFrame(lus)};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+if(location.hash==='#test')window.T={v,get gl(){return gl},wie,get spelers(){return spelers},tel,toonTab,binnen:p=>binnen(p),onder,EU,BLAD,get blad(){return blad},get spel(){return spel},landen};
+}
+</script></body></html>

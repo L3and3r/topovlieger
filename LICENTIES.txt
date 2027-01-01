@@ -1,0 +1,7 @@
+Topovlieger gebruikt:
+- Kustlijnen, water en landsgrenzen: (c) OpenStreetMap-bijdragers, Open Database License (ODbL), https://www.openstreetmap.org/copyright, via geo-maps (https://github.com/simonepri/geo-maps). De kaartgegevens in europa.js en wereld.js, en de kustlijnen in kaart.js, zijn hiervan afgeleid en vallen onder de ODbL.
+- Provinciegrenzen: CBS/Kadaster via Cartomap (https://github.com/cartomap/nl).
+- Plaatsen: GeoNames, CC BY 4.0, https://www.geonames.org
+- Rivieren, gebergten, woestijnen en zeeen: Natural Earth (publiek domein).
+- PeerJS 1.5.5: MIT-licentie, https://github.com/peers/peerjs
+- Lettertype Overpass: SIL Open Font License 1.1, https://github.com/RedHatOfficial/Overpass
