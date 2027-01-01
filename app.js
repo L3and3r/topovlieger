@@ -44,7 +44,8 @@ function begin(){
  p.on('disconnected',()=>{if(peer===p&&!p.destroyed)setTimeout(()=>{try{p.reconnect()}catch{}},3000)});
  p.on('error',e=>{if(peer!==p)return;
   if(e.type==='unavailable-id'){ // er is al een gastheer: sluit bij hem aan
-   try{p.destroy()}catch{}gastheer=false;const g=peer=new Peer(opt);
+   try{p.destroy()}catch{}gastheer=false;const g=peer=new Peer('topovlieger-gast-'+Math.random().toString(36).slice(2,12)+Date.now().toString(36),opt); // zelf een nummer kiezen: de openbare dienst deelt ze niet altijd uit
+  
    g.on('open',()=>{if(peer!==g)return;const c=g.connect(id,{reliable:true});haak(c);setTimeout(()=>{if(peer===g&&!lijnen.size)later()},12000)});
    g.on('error',()=>{if(peer===g){status='zoekt';wijzig();if(!lijnen.size)later()}})}
   else if(!lijnen.size){status=e.type==='browser-incompatible'?'fout':'zoekt';wijzig();later()}});
