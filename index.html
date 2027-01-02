@@ -185,7 +185,8 @@ const lijst=t=>t.split(',');
 const BLAD={
  nl:{w:NL,naam:'Nederland',start:[3050,3300,-.6]},
  e1:{w:EU,naam:'Landen van Europa',start:[4500,4500,-.6],l:lijst('IJsland,Noorwegen,Zweden,Finland,Denemarken,Verenigd Koninkrijk,Ierland,Nederland,België,Luxemburg,Duitsland,Polen,Tsjechië,Oostenrijk,Zwitserland,Frankrijk,Italië,Spanje,Portugal'),s:lijst('Reykjavik,Oslo,Stockholm,Helsinki,Kopenhagen,Dublin,Londen,Amsterdam,Brussel,Luxemburg,Berlijn,Warschau,Praag,Wenen,Bern,Parijs,Madrid,Lissabon,Rome'),m:[]},
- e7:{w:EU,naam:'Oost-Europa',start:[5900,4500,-.6],l:lijst('Nederland,Polen,Estland,Letland,Litouwen,Wit-Rusland,Oekraïne,Moldavië*,Roemenië,Bulgarije,Rusland'),s:lijst('Sint Petersburg,Moskou,Minsk*,Kiev,Warschau,Kraków*,Odesa*,Boekarest,Sofia'),m:lijst('Oostzee,Zwarte Zee,Wisla*,Oder*,Dnjepr*,Donau,Karpaten,Balkan*,Kaukasus')}};
+ e7:{w:EU,naam:'Oost-Europa',start:[5900,4500,-.6],l:lijst('Nederland,Polen,Estland,Letland,Litouwen,Wit-Rusland,Oekraïne,Moldavië*,Roemenië,Bulgarije,Rusland'),s:lijst('Sint Petersburg,Moskou,Minsk*,Kiev,Warschau,Kraków*,Odesa*,Boekarest,Sofia'),m:lijst('Oostzee,Zwarte Zee,Wisla*,Oder*,Dnjepr*,Donau,Karpaten,Balkan*,Kaukasus')},
+ vos:{w:EU,naam:'Vos Toets',start:[4500,4500,-.6],l:lijst('IJsland,Noorwegen,Zweden,Finland,Rusland,Polen,Denemarken,Duitsland,België,Verenigd Koninkrijk,Ierland,Frankrijk,Zwitserland,Oostenrijk,Portugal,Spanje,Italië,Griekenland'),s:lijst('Parijs,Bern,Wenen,Lissabon,Madrid,Rome,Athene'),m:[]}};
 NL.key='n';EU.key='e';
 const DEEL={eu:'Europa',az:'Azië',af:'Afrika',na:'Noord-Amerika',za:'Zuid-Amerika',oc:'Oceanië',we:'Hele wereld'},LETTER={az:'a',af:'f',na:'m',za:'z',oc:'o',we:'w'},MAAT={az:.95,af:1.15,na:1.2,za:1.35,oc:1.3,we:.36},MIDDEN={az:'China',af:'Democratische Republiek Congo',na:'Verenigde Staten',za:'Brazilië',oc:'Australië',we:'Afrika'};
 const EXTRAW=[];
@@ -194,7 +195,7 @@ for(const k in LETTER){const A=AARDE[k],w=maak(A,20/MAAT[k],A.land.map((p,i)=>vl
 const BEKEND={eu:'IJsland,Noorwegen,Zweden,Finland,Denemarken,Verenigd Koninkrijk,Ierland,Nederland,België,Duitsland,Polen,Tsjechië,Oostenrijk,Zwitserland,Frankrijk,Italië,Spanje,Portugal,Griekenland,Hongarije,Roemenië,Bulgarije,Oekraïne,Rusland,Kroatië',az:'Turkije,Rusland,Kazachstan,China,Mongolië,Japan,Zuid-Korea,Noord-Korea,India,Pakistan,Afghanistan,Iran,Irak,Syrië,Israël,Saoedi-Arabië,Vietnam,Thailand,Maleisië,Indonesië,Filipijnen',af:'Marokko,Algerije,Tunesië,Libië,Egypte,Soedan,Ethiopië,Somalië,Kenia,Tanzania,Democratische Republiek Congo,Nigeria,Ghana,Mali,Senegal,Angola,Namibië,Zuid-Afrika,Madagaskar,Mozambique',na:"Verenigde Staten,Canada,Mexico,Cuba,Guatemala,Costa Rica,Panama,Jamaica,Haïti,Dominicaanse Republiek"};
 for(const k in BEKEND)BEKEND[k]=new Set(lijst(BEKEND[k]));
 for(const [w,l] of[NL,EU,...EXTRAW].map(w=>[w.key+':',[...w.vlak,...w.punt,...w.meer]]))for(const p of l)p.u=w+p.id;
-for(const b of[BLAD.e1,BLAD.e7]){const z=(a,bron)=>a.map(n=>{const o=bron.find(p=>p.n===n.replace('*',''));return{...o,ster:n.endsWith('*')}});b.l=z(b.l,EU.vlak);b.s=z(b.s,EU.punt);b.m=z(b.m,EU.meer)}
+for(const b of[BLAD.e1,BLAD.e7,BLAD.vos]){const z=(a,bron)=>a.map(n=>{const o=bron.find(p=>p.n===n.replace('*',''));return{...o,ster:n.endsWith('*')}});b.l=z(b.l,EU.vlak);b.s=z(b.s,EU.punt);b.m=z(b.m,EU.meer)}
 BLAD.nl.l=NL.vlak;BLAD.nl.s=NL.punt;BLAD.nl.m=[];
 const uniek=a=>[...new Map(a.map(p=>[p.u,p])).values()];
 // kaarten van dezelfde wereld, zoals de twee toetsbladen, vormen samen één kaart
@@ -211,9 +212,9 @@ const WIJZE=[['o','Oefenen'],['t','Tijdrace'],['v','Verkennen']];
 const lees=(k,d)=>{try{return JSON.parse(localStorage.getItem('topo.'+k))??d}catch{return d}};
 const schrijf=(k,v)=>{try{localStorage.setItem('topo.'+k,JSON.stringify(v))}catch{}};
 const WATER='Zeeën, rivieren en gebergten',ALLES='Alles door elkaar',VOL=[['g','Bekende landen'],['l','Alle landen'],['s','Hoofdsteden'],['w',WATER],['x',ALLES]];
-const ESETS={e1:[['l','Landen'],['s','Hoofdsteden'],['x',ALLES]],e7:[['l','Landen'],['s','Steden'],['w',WATER],['x',ALLES]],eu:VOL,az:VOL,af:VOL,na:VOL,za:VOL.slice(1),oc:VOL.slice(1),we:[['x','Werelddelen en oceanen'],['l','Werelddelen'],['w','Oceanen']]};
+const ESETS={e1:[['l','Landen'],['s','Hoofdsteden'],['x',ALLES]],e7:[['l','Landen'],['s','Steden'],['w',WATER],['x',ALLES]],vos:[['x',ALLES],['l','Landen'],['s','Hoofdsteden']],eu:VOL,az:VOL,af:VOL,na:VOL,za:VOL.slice(1),oc:VOL.slice(1),we:[['x','Werelddelen en oceanen'],['l','Werelddelen'],['w','Oceanen']]};
 const mag=(l,x,d)=>l.some(q=>q[0]===x)?x:d;
-const keuring=k=>{const a=(Array.isArray(k?.kaarten)?k.kaarten:[k?.kaart]).filter(q=>BLAD[q]),ks=Object.keys(BLAD).filter(q=>a.includes(q)),o={kaarten:ks.length?ks:['nl'],set:mag(SETS,k?.set,'h'),prv:/^(-1|\d|1[01])$/.test(k?.prv)?String(k.prv):'-1',ster:k?.ster!==false};
+const keuring=k=>{let a=(Array.isArray(k?.kaarten)?k.kaarten:[k?.kaart]).filter(q=>BLAD[q]);if(a.includes('vos'))a=['vos'];const ks=Object.keys(BLAD).filter(q=>a.includes(q)),o={kaarten:ks.length?ks:['nl'],set:mag(SETS,k?.set,'h'),prv:/^(-1|\d|1[01])$/.test(k?.prv)?String(k.prv):'-1',ster:k?.ster!==false};
  for(const q in ESETS)o[q]=mag(ESETS[q],k?.[q]??(q[0]==='e'&&q!=='eu'?k?.eset:0),q==='e1'||q==='e7'?'l':ESETS[q][0][0]);return o};
 let keuze={...keuring(lees('keuze',{})),wijze:mag([['o'],['t'],['v']],lees('keuze',{}).wijze,'o')},eigen=new Set(lees('eigen',[])),record=lees('record',{});
 
@@ -437,7 +438,7 @@ async function startKamer(){const k=await window.claude?.use?.('room');if(!k){ka
 
 // ---------- menu
 const vink=k=>`<label><input type="checkbox" name="kaart" id="kaart-${k}" value="${k}"><span>${BLAD[k].naam}</span></label>`;
-$('kaarten').innerHTML=Object.keys(BLAD).filter(k=>!'e1e7'.includes(k)).map(vink).join('');$('bladen').innerHTML=['e1','e7'].map(vink).join('');
+$('kaarten').innerHTML=Object.keys(BLAD).filter(k=>!['e1','e7','vos'].includes(k)).map(vink).join('');$('bladen').innerHTML=['vos','e1','e7'].map(vink).join('');
 $('fsets').innerHTML=Object.keys(ESETS).map(k=>`<fieldset id="f-${k}"><legend id="k-${k}"></legend><div class="keus" id="sets-${k}"></div></fieldset>`).join('');for(const k in ESETS)opties($('sets-'+k),k,ESETS[k],keuze[k]);
 opties($('sets'),'set',SETS,keuze.set);$('ster').checked=keuze.ster;opties($('wijzen'),'wijze',WIJZE,keuze.wijze);
 $('prv').innerHTML='<option value="-1">Heel Nederland</option>'+NL.vlak.map(p=>`<option value="${p.i}">${p.n}</option>`).join('');$('prv').value=keuze.prv;
@@ -471,7 +472,7 @@ function menuBij(){
  const n=selectie().length;$('start').disabled=!n;$('start').textContent=n?'Opstijgen':'Kies eerst plaatsen';
  const r=keuze.wijze==='t'&&!metEigen()&&(wie()?.b||record)[sleutel()];$('record').hidden=!r;if(r)$('record').textContent=`Je record in deze tijdrace: ${r} punten.`;
  schrijf('keuze',keuze);schrijf('eigen',[...eigen]);for(const q of['set',...Object.keys(ESETS)])$(q+'-'+keuze[q]).checked=true;$('prv').value=keuze.prv;$('ster').checked=keuze.ster;tabBij()}
-$('vorm').onchange=e=>{const t=e.target;if(t.name==='kaart'){const a=Object.keys(BLAD).filter(k=>$('kaart-'+k).checked);if(a.length)keuze.kaarten=a}else if(t.name==='set'||ESETS[t.name])keuze[t.name]=t.value;else if(t.name==='wijze')keuze.wijze=t.value;else if(t.id==='prv')keuze.prv=t.value;else if(t.id==='ster')keuze.ster=t.checked;else if(t.type==='checkbox')t.checked?eigen.add(t.value):eigen.delete(t.value);menuBij()};
+$('vorm').onchange=e=>{const t=e.target;if(t.name==='kaart'){const a=Object.keys(BLAD).filter(k=>$('kaart-'+k).checked);if(a.length)keuze.kaarten=a.includes('vos')?(t.value==='vos'?['vos']:a.filter(k=>k!=='vos')):a}else if(t.name==='set'||ESETS[t.name])keuze[t.name]=t.value;else if(t.name==='wijze')keuze.wijze=t.value;else if(t.id==='prv')keuze.prv=t.value;else if(t.id==='ster')keuze.ster=t.checked;else if(t.type==='checkbox')t.checked?eigen.add(t.value):eigen.delete(t.value);menuBij()};
 $('vorm').onsubmit=e=>{e.preventDefault();const s=selectie();if(s.length)begin(s,keuze.wijze)};
 
 // ---------- spel
@@ -480,7 +481,7 @@ let miniB=null,W=0,H=0,dpr=1,sch=.3,cam={x:v.x,y:v.y},stuur=null,toets={},buffer
 const wolk=Array.from({length:16},(_,i)=>({x:(i*2399)%8600-600,y:(i*1733)%8200-400,s:.7+(i*37%10)/12}));
 const hussel=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function begin(set,wijze,start){
- const vrij=wijze==='v',max=wijze==='t'?10:20,rij=start?.rij?groepeer(start.rij):vrij?[]:trek(set,max);
+ const vrij=wijze==='v',max=wijze==='t'?10:keuze.kaarten[0]==='vos'?25:20,rij=start?.rij?groepeer(start.rij):vrij?[]:trek(set,max);
  spel={set,wijze,kaarten:[...keuze.kaarten],i:0,punten:0,goed:0,fout:[],bekend:new Set(),pog:0,hint:0,tijd:0,duur:0,xp:0,km:0,fase:'vlieg',sleutel:metEigen()?'e':sleutel(),...(start||{}),rij};
  zetBlad(rij[spel.i]?bladVan(rij[spel.i],spel.kaarten):bladenVan(spel.kaarten)[0]);wisselBij();
  // namen van provincies of landen helpen, behalve als juist die gevraagd worden
