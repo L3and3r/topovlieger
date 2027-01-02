@@ -186,7 +186,7 @@ const BLAD={
  nl:{w:NL,naam:'Nederland',start:[3050,3300,-.6]},
  e1:{w:EU,naam:'Landen van Europa',start:[4500,4500,-.6],l:lijst('IJsland,Noorwegen,Zweden,Finland,Denemarken,Verenigd Koninkrijk,Ierland,Nederland,België,Luxemburg,Duitsland,Polen,Tsjechië,Oostenrijk,Zwitserland,Frankrijk,Italië,Spanje,Portugal'),s:lijst('Reykjavik,Oslo,Stockholm,Helsinki,Kopenhagen,Dublin,Londen,Amsterdam,Brussel,Luxemburg,Berlijn,Warschau,Praag,Wenen,Bern,Parijs,Madrid,Lissabon,Rome'),m:[]},
  e7:{w:EU,naam:'Oost-Europa',start:[5900,4500,-.6],l:lijst('Nederland,Polen,Estland,Letland,Litouwen,Wit-Rusland,Oekraïne,Moldavië*,Roemenië,Bulgarije,Rusland'),s:lijst('Sint Petersburg,Moskou,Minsk*,Kiev,Warschau,Kraków*,Odesa*,Boekarest,Sofia'),m:lijst('Oostzee,Zwarte Zee,Wisla*,Oder*,Dnjepr*,Donau,Karpaten,Balkan*,Kaukasus')},
- vos:{w:EU,naam:'Vos Toets',start:[4500,4500,-.6],l:lijst('IJsland,Noorwegen,Zweden,Finland,Rusland,Polen,Denemarken,Duitsland,België,Verenigd Koninkrijk,Ierland,Frankrijk,Zwitserland,Oostenrijk,Portugal,Spanje,Italië,Griekenland'),s:lijst('Parijs,Bern,Wenen,Lissabon,Madrid,Rome,Athene'),m:[]}};
+ vos:{w:EU,naam:'Vos Toets',start:[4500,4500,-.6],l:lijst('IJsland,Noorwegen,Zweden,Finland,Rusland,Polen,Denemarken,Duitsland,België,Verenigd Koninkrijk,Ierland,Frankrijk,Zwitserland,Oostenrijk,Portugal,Spanje,Italië,Griekenland'),s:lijst('Oslo,Stockholm,Helsinki,Moskou,Warschau,Kopenhagen,Berlijn,Brussel,Londen,Dublin,Parijs,Bern,Wenen,Lissabon,Madrid,Rome,Athene'),m:[]}};
 NL.key='n';EU.key='e';
 const DEEL={eu:'Europa',az:'Azië',af:'Afrika',na:'Noord-Amerika',za:'Zuid-Amerika',oc:'Oceanië',we:'Hele wereld'},LETTER={az:'a',af:'f',na:'m',za:'z',oc:'o',we:'w'},MAAT={az:.95,af:1.15,na:1.2,za:1.35,oc:1.3,we:.36},MIDDEN={az:'China',af:'Democratische Republiek Congo',na:'Verenigde Staten',za:'Brazilië',oc:'Australië',we:'Afrika'};
 const EXTRAW=[];
@@ -481,7 +481,7 @@ let miniB=null,W=0,H=0,dpr=1,sch=.3,cam={x:v.x,y:v.y},stuur=null,toets={},buffer
 const wolk=Array.from({length:16},(_,i)=>({x:(i*2399)%8600-600,y:(i*1733)%8200-400,s:.7+(i*37%10)/12}));
 const hussel=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function begin(set,wijze,start){
- const vrij=wijze==='v',max=wijze==='t'?10:keuze.kaarten[0]==='vos'?25:20,rij=start?.rij?groepeer(start.rij):vrij?[]:trek(set,max);
+ const vrij=wijze==='v',max=wijze==='t'?10:keuze.kaarten[0]==='vos'?35:20,rij=start?.rij?groepeer(start.rij):vrij?[]:trek(set,max);
  spel={set,wijze,kaarten:[...keuze.kaarten],i:0,punten:0,goed:0,fout:[],bekend:new Set(),pog:0,hint:0,tijd:0,duur:0,xp:0,km:0,fase:'vlieg',sleutel:metEigen()?'e':sleutel(),...(start||{}),rij};
  zetBlad(rij[spel.i]?bladVan(rij[spel.i],spel.kaarten):bladenVan(spel.kaarten)[0]);wisselBij();
  // namen van provincies of landen helpen, behalve als juist die gevraagd worden
